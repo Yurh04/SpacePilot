@@ -72,6 +72,19 @@ final class StorageWorkbenchArchitectureTests: XCTestCase {
         XCTAssertTrue(source.contains("accessibilityIdentifier(\"storage-mode-picker\")"))
     }
 
+    func testChangeTableKeepsTypeAndTimeWhenOnlyLocationIsHidden() throws {
+        let source = try storageViewSource()
+        let start = try XCTUnwrap(source.range(of: "if showLocation {")).lowerBound
+        let table = source[start...]
+        let location = try XCTUnwrap(table.range(of: "L10n.location()")).lowerBound
+        let regular = try XCTUnwrap(table.range(of: "if !compact {")).lowerBound
+        let kind = try XCTUnwrap(table.range(of: "L10n.text(.storageChangesType)")).lowerBound
+        let time = try XCTUnwrap(table.range(of: "L10n.text(.storageChangesTime)")).lowerBound
+        XCTAssertLessThan(location, regular)
+        XCTAssertLessThan(regular, kind)
+        XCTAssertLessThan(regular, time)
+    }
+
     func testStorageTableColumnsUseNativeAscendingDescendingSortOrder() throws {
         let source = try storageViewSource()
 

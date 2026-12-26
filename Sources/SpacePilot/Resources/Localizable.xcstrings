@@ -33,8 +33,8 @@
     },
     "ui.growthIgnoreNote": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Hides sources in this ranking only. Totals, history and cleanup suggestions are unchanged." } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅在此排行中隐藏来源，统计总量、历史与清理建议保持不变。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Hides sources in Overview and Growth sources. Totals, history and cleanup suggestions are unchanged." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "在概览和增长排行中隐藏来源，统计总量、历史与清理建议保持不变。" } }
       }
     },
     "ui.growthRestore": {
@@ -135,8 +135,8 @@
     },
     "ui.goalHint": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Based on the last scan. Moving items to Trash may not immediately free space. Check History for measured changes." } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "按上次扫描计算。移到废纸篓后空间可能不会立即释放，实测变化见清理历史。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Based on the last scan. Disk alerts still use 20%. Moving items to Trash may not immediately free space. Check History for measured changes." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "目标按上次扫描计算，磁盘提醒仍以 20% 为准。移到废纸篓后空间可能不会立即释放，实测变化见清理历史。" } }
       }
     },
     "ui.goalCovered": {

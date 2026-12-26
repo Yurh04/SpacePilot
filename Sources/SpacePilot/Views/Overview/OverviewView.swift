@@ -7,6 +7,17 @@ struct OverviewView: View {
     let scannedAt: Date?
     let latestCleanup: CleanupTransaction?
     let changeHistory: StorageChangeHistory
+    let scanSnapshot: ScanSnapshot?
+    let projects: [ApprovedProjectRoot]
+    @AppStorage("ignoredGrowthSources") private var ruleData = Data()
+
+    private struct SummaryRequest: Equatable {
+        let history: StorageChangeHistory
+        let snapshotID: UUID?
+        let projects: [ApprovedProjectRoot]
+        let rules: Data
+    }
+
     let startScan: () -> Void
     let openCleanupCenter: () -> Void
     let openStorage: () -> Void
@@ -40,10 +51,15 @@ struct OverviewView: View {
             }
         }
         .navigationTitle(L10n.overview())
-        .task(id: changeHistory) {
+        .task(id: SummaryRequest(history: changeHistory, snapshotID: scanSnapshot?.id,
+                                 projects: projects, rules: ruleData)) {
             let history = changeHistory
+            let snapshot = scanSnapshot
+            let roots = projects
+            let rules = ruleData
             let summary = await Task.detached(priority: .userInitiated) {
-                OverviewDashboardState.weeklySummary(history)
+                let hidden = (try? JSONDecoder().decode(Set<SpaceGrowth.Source>.self, from: rules)) ?? []
+                return OverviewDashboardState.weeklySummary(history, snapshot: snapshot, projects: roots, ignored: hidden)
             }.value
             guard !Task.isCancelled else { return }
             weeklySummary = summary
@@ -252,36 +268,43 @@ struct OverviewView: View {
                     Chart(changes.samples) { sample in
                         PointMark(x: .value(L10n.text(.storageChangesTime), sample.observedAt),
                                   y: .value(L10n.text(.storageAvailable), sample.availableCapacity))
-                            .symbolSize(14)
+                            .symbolSize(26)
+                            .accessibilityLabel(sample.observedAt.formatted(date: .abbreviated, time: .shortened))
+                            .accessibilityValue(ByteCount.string(sample.availableCapacity))
                         if !changes.hasCoverageGap {
                             LineMark(x: .value(L10n.text(.storageChangesTime), sample.observedAt),
                                      y: .value(L10n.text(.storageAvailable), sample.availableCapacity))
                         }
                     }
                     .chartYScale(domain: .automatic(includesZero: false))
+                    .chartXScale(range: .plotDimension(startPadding: 6, endPadding: 6))
                     .chartYAxis(.hidden)
-                    .chartXAxis {
-                        AxisMarks(values: .automatic(desiredCount: 4)) {
-                            AxisValueLabel(format: .dateTime.month().day())
-                        }
-                    }
-                    .frame(height: 62)
+                    .chartXAxis(.hidden)
+                    .frame(height: 42)
                     .accessibilityLabel(L10n.text(.storageAvailable))
+                    if let first = changes.samples.first, let last = changes.samples.last {
+                        HStack {
+                            sampleCaption(first)
+                            Spacer()
+                            sampleCaption(last)
+                        }
+                        .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
-                if !changes.hasCoverageGap || !changes.increases.isEmpty || changes.releasedBytes > 0 {
+                if !changes.hasCoverageGap || changes.grownBytes > 0 || changes.addedBytes > 0 || changes.releasedBytes > 0 {
                     HStack(spacing: 0) {
                         recentChangeMetric(L10n.text(.overviewRecentAdded), changes.addedBytes, changes.hasCoverageGap)
                         recentChangeMetric(L10n.text(.overviewRecentGrown), changes.grownBytes, changes.hasCoverageGap)
-                        recentChangeMetric(L10n.text(.overviewRecentReleased), changes.releasedBytes, changes.hasCoverageGap)
+                        recentChangeMetric(L10n.text(.storageChangesDeleted), changes.releasedBytes, changes.hasCoverageGap)
                     }
                 }
                 if !changes.increases.isEmpty {
                     Text(L10n.text(.growth)).font(.caption).foregroundStyle(.secondary)
-                    ForEach(changes.increases) { entry in
+                    ForEach(changes.increases) { group in
                         HStack {
-                            Text(entry.ownerName ?? entry.url.lastPathComponent).lineLimit(1)
+                            Text(verbatim: group.title).lineLimit(1).truncationMode(.middle).help(group.id.key)
                             Spacer()
-                            Text("+" + ByteCount.string(entry.magnitudeBytes)).monospacedDigit()
+                            Text("+" + ByteCount.string(group.bytes)).monospacedDigit().fixedSize()
                         }
                     }
                 }
@@ -290,6 +313,13 @@ struct OverviewView: View {
             }
         }
         .panel()
+    }
+
+    private func sampleCaption(_ sample: DiskSpaceObservation) -> some View {
+        let date = sample.observedAt.formatted(.dateTime.month().day())
+        return Text("\(date) · \(ByteCount.string(sample.availableCapacity))")
+            .monospacedDigit()
+            .help(sample.observedAt.formatted(date: .abbreviated, time: .shortened))
     }
 
     private func recentChangeMetric(_ title: String, _ bytes: Int64, _ incomplete: Bool) -> some View {

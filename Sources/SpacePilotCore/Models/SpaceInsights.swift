@@ -31,7 +31,7 @@ public struct SpaceGrowth: Sendable {
         }
     }
 
-    public struct Group: Identifiable, Sendable {
+    public struct Group: Identifiable, Equatable, Sendable {
         public let id: Source
         public let title: String
         public let bytes: Int64

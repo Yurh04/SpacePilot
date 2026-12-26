@@ -89,6 +89,8 @@ struct AppRootView: View {
                 scannedAt: model.latestSnapshot?.completedAt,
                 latestCleanup: model.cleanupHistory.first,
                 changeHistory: model.storageChangeHistory,
+                scanSnapshot: model.latestSnapshot,
+                projects: model.approvedProjectRoots,
                 startScan: { model.startScan(scope: .full) },
                 openCleanupCenter: {
                     model.cleanupCenterSection = .recommended

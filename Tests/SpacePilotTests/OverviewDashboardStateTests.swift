@@ -4,6 +4,46 @@ import XCTest
 @testable import SpacePilot
 
 final class OverviewDashboardStateTests: XCTestCase {
+    func testGoalDraftStartsFromSavedValueAndDoesNotCommitCancelledEdits() {
+        let total: Int64 = 494_380_000_000
+        var draft = SpaceGoalDraft(customGB: 123, total: total)
+        XCTAssertFalse(draft.automatic)
+        XCTAssertEqual(draft.input, "123")
+        XCTAssertEqual(draft.value, 123)
+        for invalid in ["", " ", "0", "-1", "1.2", "+42", "495", "999999999999999999999999"] {
+            draft.input = invalid
+            XCTAssertNil(draft.value)
+        }
+        draft.input = " 494 "
+        XCTAssertEqual(draft.value, 494)
+        let reopened = SpaceGoalDraft(customGB: 123, total: total)
+        XCTAssertNotEqual(reopened.id, draft.id)
+        XCTAssertEqual(reopened.value, 123)
+        draft.automatic = true
+        XCTAssertEqual(draft.value, 0)
+        let standard = SpaceGoalDraft(customGB: 0, total: total)
+        XCTAssertTrue(standard.automatic)
+        XCTAssertEqual(standard.input, "99")
+        XCTAssertTrue(SpaceGoalDraft(customGB: 500, total: total).automatic)
+    }
+
+    func testOverviewUsesGrowthRankingIncludingIgnoredSourcesAndAllEvents() throws {
+        let now = Date.now
+        let entries = (0..<105).map { index in
+            StorageChangeEntry(url: URL(fileURLWithPath: "/tmp/growth/data-\(index)"),
+                               kind: .added, beforeBytes: 0, afterBytes: 10, startedAt: now, observedAt: now)
+        }
+        let history = StorageChangeHistory(entries: entries)
+        let summary = try XCTUnwrap(OverviewDashboardState.weeklySummary(history, now: now))
+        XCTAssertEqual(summary.increases.count, 1)
+        XCTAssertEqual(summary.increases.first?.bytes, 1050)
+        let hidden = try XCTUnwrap(OverviewDashboardState.weeklySummary(
+            history, ignored: [.folder("/tmp/growth")], now: now
+        ))
+        XCTAssertTrue(hidden.increases.isEmpty)
+        XCTAssertEqual(summary.addedBytes, hidden.addedBytes)
+    }
+
     func testCapacityStatusUsesAvailableSpaceThresholds() {
         XCTAssertEqual(
             state(totalCapacity: 1_000, availableCapacity: 300).capacityStatus,

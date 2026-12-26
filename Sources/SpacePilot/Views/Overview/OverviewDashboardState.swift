@@ -17,7 +17,7 @@ struct OverviewDashboardState: Equatable, Sendable {
     }
 
     struct RecentStorageChanges: Equatable {
-        let increases: [StorageChangeEntry]
+        let increases: [SpaceGrowth.Group]
         let samples: [DiskSpaceObservation]
         let addedBytes: Int64
         let grownBytes: Int64
@@ -77,7 +77,10 @@ struct OverviewDashboardState: Equatable, Sendable {
         recentStorageChanges = Self.weeklySummary(changeHistory, now: now)
     }
 
-    static func weeklySummary(_ changeHistory: StorageChangeHistory, now: Date = .now) -> RecentStorageChanges? {
+    static func weeklySummary(
+        _ changeHistory: StorageChangeHistory, snapshot: ScanSnapshot? = nil,
+        projects: [ApprovedProjectRoot] = [], ignored: Set<SpaceGrowth.Source> = [], now: Date = .now
+    ) -> RecentStorageChanges? {
         if changeHistory.baselineEstablishedAt != nil || !changeHistory.entries.isEmpty {
             let allChanges = StorageChangeProjection(
                 history: changeHistory,
@@ -89,8 +92,10 @@ struct OverviewDashboardState: Equatable, Sendable {
             let safeToCleanBytes = changeHistory.entries.lazy
                 .filter { $0.observedAt >= cutoff && $0.isSafeToClean }
                 .reduce(Int64(0)) { $0 + $1.afterBytes }
+            let growth = SpaceGrowth(history: changeHistory, range: .week, projects: projects,
+                                     applications: snapshot?.applications ?? [], items: snapshot?.items ?? [], now: now)
             return RecentStorageChanges(
-                increases: Array(allChanges.entries.filter { $0.kind != .deleted }.prefix(3)),
+                increases: Array(growth.groups.lazy.filter { !ignored.contains($0.id) }.prefix(3)),
                 samples: Self.dailySamples(changeHistory.observations, cutoff: cutoff),
                 addedBytes: allChanges.addedBytes,
                 grownBytes: allChanges.grownBytes,

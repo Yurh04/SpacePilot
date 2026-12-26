@@ -40,8 +40,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding()
-        .frame(width: 520, height: 500)
+        .frame(width: 540, height: 580)
     }
 
     private var presentationModeBinding: Binding<AppPresentationMode> {

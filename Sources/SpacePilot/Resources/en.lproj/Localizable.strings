@@ -545,7 +545,7 @@
 
 "ui.goalCovered" = "Estimates cover the gap";
 
-"ui.goalHint" = "Based on the last scan. Moving items to Trash may not immediately free space. Check History for measured changes.";
+"ui.goalHint" = "Based on the last scan. Disk alerts still use 20%. Moving items to Trash may not immediately free space. Check History for measured changes.";
 
 "ui.goalLimit" = "Whole GB, up to";
 
@@ -579,7 +579,7 @@
 
 "ui.growthRestore" = "Restore";
 
-"ui.growthIgnoreNote" = "Hides sources in this ranking only. Totals, history and cleanup suggestions are unchanged.";
+"ui.growthIgnoreNote" = "Hides sources in Overview and Growth sources. Totals, history and cleanup suggestions are unchanged.";
 
 "ui.growthHidden" = "All sources are hidden";
 

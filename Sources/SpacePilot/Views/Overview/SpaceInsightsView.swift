@@ -8,11 +8,7 @@ struct SpaceGoalRow: View {
     let openStorage: () -> Void
 
     @AppStorage("spaceGoalGB") private var customGB = 0
-    @State private var editing = false
-    @State private var automatic = true
-    @State private var input = ""
-
-    private var limit: Int { Int(total / SpaceGoal.gigabyte) }
+    @State private var draft: SpaceGoalDraft?
 
     var body: some View {
         let goal = SpaceGoal(total: total, available: available, candidates: candidates, customGB: customGB)
@@ -37,40 +33,70 @@ struct SpaceGoalRow: View {
                 Button(L10n.text(.overviewViewLargestItems), action: openStorage).buttonStyle(.link)
             }
             Button(L10n.text(.changeGoal)) {
-                automatic = customGB <= 0 || customGB > limit
-                input = String(automatic ? max(1, limit / 5) : customGB)
-                editing = true
+                draft = SpaceGoalDraft(customGB: customGB, total: total)
             }
-            .popover(isPresented: $editing) { editor }
+            .popover(item: $draft) { initial in
+                SpaceGoalEditor(draft: initial) { value in
+                    customGB = value
+                    draft = nil
+                }
+            }
         }
         .help(L10n.text(.goalHint))
     }
+}
 
-    private var editor: some View {
-        let valid = (Int(input).map { $0 > 0 && $0 <= limit } ?? false)
-        return VStack(alignment: .leading, spacing: 14) {
+// Each presentation gets one complete draft. Cancel never writes preferences.
+struct SpaceGoalDraft: Identifiable {
+    let id = UUID()
+    let limit: Int
+    var automatic: Bool
+    var input: String
+
+    init(customGB: Int, total: Int64) {
+        limit = max(0, Int(total / SpaceGoal.gigabyte))
+        automatic = customGB <= 0 || customGB > limit
+        let defaultGB = Int((Double(total) / Double(SpaceGoal.gigabyte) / 5).rounded())
+        input = String(automatic ? max(1, defaultGB) : customGB)
+    }
+
+    var value: Int? {
+        if automatic { return 0 }
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.allSatisfy({ $0.isASCII && $0.isNumber }),
+              let number = Int(text), number > 0, number <= limit else { return nil }
+        return number
+    }
+}
+
+private struct SpaceGoalEditor: View {
+    @State var draft: SpaceGoalDraft
+    let save: (Int) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
             Label(L10n.text(.spaceGoal), systemImage: "target").font(.headline)
-            Toggle(L10n.text(.goalDefault), isOn: $automatic)
-            if !automatic {
+            Toggle(L10n.text(.goalDefault), isOn: $draft.automatic)
+            if !draft.automatic {
                 HStack {
                     Text(L10n.text(.goalCustom))
-                    TextField(L10n.text(.goalCustom), text: $input)
+                    TextField(L10n.text(.goalCustom), text: $draft.input)
                         .labelsHidden().frame(width: 90)
                 }
-                Text("\(L10n.text(.goalLimit)) \(limit) GB")
-                    .font(.caption).foregroundStyle(valid ? Color.secondary : Color.orange)
+                Text("\(L10n.text(.goalLimit)) \(draft.limit) GB")
+                    .font(.caption).foregroundStyle(draft.value != nil ? Color.secondary : Color.orange)
             }
             Text(L10n.text(.goalHint)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
-                Button(L10n.cancel()) { editing = false }.keyboardShortcut(.cancelAction)
+                Button(L10n.cancel()) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(L10n.text(.goalSave)) {
-                    customGB = automatic ? 0 : Int(input) ?? 0
-                    editing = false
+                    if let value = draft.value { save(value) }
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(!automatic && !valid)
+                .disabled(draft.value == nil)
             }
         }
         .padding(18).frame(width: 332)

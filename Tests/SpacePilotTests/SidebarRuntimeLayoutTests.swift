@@ -372,6 +372,36 @@ final class SidebarRuntimeLayoutTests: XCTestCase {
         XCTAssertEqual(oldItemsFrame.width, recentChangesFrame.width, accuracy: 1)
     }
 
+    func testRecentChangeSizeColumnRemainsVisibleAcrossWindowResizes() async throws {
+        let snapshot = ScanSnapshot(
+            completedAt: .now,
+            volume: VolumeRecord(url: URL(fileURLWithPath: "/"), name: "Disk", totalCapacity: 2000, availableCapacity: 500),
+            items: [], applications: [], aiApplications: [], plugins: [], skills: [], coverage: .complete
+        )
+        let history = StorageChangeHistory(entries: [
+            StorageChangeEntry(url: URL(fileURLWithPath: "/tmp/fixture"), kind: .grown,
+                               beforeBytes: 100, afterBytes: 800, startedAt: .now, observedAt: .now)
+        ], baselineEstablishedAt: .now)
+        let host = NSHostingController(rootView: StorageView(
+            projection: StorageProjection(snapshot: snapshot), changeHistory: history,
+            hasSnapshot: true, searchText: "", mode: .constant(.recent),
+            categorySelection: .constant(.all), reviewCleanup: { _ in }
+        ))
+        let window = NSWindow(contentViewController: host)
+        defer { window.orderOut(nil) }
+        for (width, columns) in [(578, 2), (887, 4), (1108, 5), (887, 4), (578, 2)] {
+            window.setContentSize(NSSize(width: width, height: 700))
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(100))
+            window.layoutIfNeeded()
+            let tables = allSubviews(in: host.view).compactMap { $0 as? NSTableView }
+            let table = try XCTUnwrap(tables.first { $0.numberOfColumns == columns && $0.numberOfRows == 1 },
+                                      "Expected \(columns) columns at \(width) pt")
+            let last = table.rect(ofColumn: columns - 1)
+            XCTAssertLessThanOrEqual(last.maxX, table.visibleRect.maxX + 2, "Size column clipped at \(width) pt")
+        }
+    }
+
     func testStorageSwitchesRepeatedlyInOneWindow() async throws {
         let model = AppModel(runtime: nil, homeDirectory: URL(fileURLWithPath: "/Users/test")) { _, _ in [] }
         let snapshot = ScanSnapshot(

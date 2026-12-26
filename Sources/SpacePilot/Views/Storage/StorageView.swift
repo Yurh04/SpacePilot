@@ -55,7 +55,8 @@ struct StorageView: View {
 
                     Divider()
                     GeometryReader { proxy in
-                        itemsWorkspace(projection, compact: proxy.size.width < 575)
+                        itemsWorkspace(projection, compact: proxy.size.width < 575,
+                                       showChangeLocation: proxy.size.width >= 800)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     }
                     .frame(minWidth: 0)
@@ -118,7 +119,7 @@ struct StorageView: View {
         }
     }
 
-    private func itemsWorkspace(_ projection: StorageProjection, compact: Bool) -> some View {
+    private func itemsWorkspace(_ projection: StorageProjection, compact: Bool, showChangeLocation: Bool) -> some View {
         let visibleItems = filteredItems(in: projection).sorted(using: itemSortOrder)
         let safeSelectedItems = visibleItems.filter {
             selectedItemIDs.contains($0.id) && $0.risk == .safe
@@ -161,7 +162,8 @@ struct StorageView: View {
 
             if mode == .recent {
                 if let changes {
-                    recentChangesContent(changes, visibleChanges: visibleChanges, compact: compact)
+                    recentChangesContent(changes, visibleChanges: visibleChanges, compact: compact,
+                                         showLocation: showChangeLocation)
                 } else {
                     ProgressView(L10n.preparingSummary())
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -255,6 +257,7 @@ struct StorageView: View {
             .nativeTableHoverHighlight { row in
                 visibleItems.indices.contains(row)
             }
+            .id(compact)
         }
 
         if selectedItemIDs.count == 1,
@@ -272,7 +275,7 @@ struct StorageView: View {
     @ViewBuilder
     private func recentChangesContent(
         _ changes: StorageChangeProjection,
-        visibleChanges: [StorageChangeEntry], compact: Bool
+        visibleChanges: [StorageChangeEntry], compact: Bool, showLocation: Bool
     ) -> some View {
         if changes.hasIncompleteRecords {
             Label(
@@ -319,8 +322,8 @@ struct StorageView: View {
                                 Text(changeKindName(entry.kind)).foregroundStyle(changeKindColor(entry.kind))
                                     .font(.caption)
                             }
-                            if entry.ownerName != nil || entry.isAggregated {
-                                Text(entry.url.lastPathComponent)
+                            if entry.storageDisplayName != entry.url.lastPathComponent {
+                                Text(verbatim: entry.url.lastPathComponent)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
@@ -336,6 +339,7 @@ struct StorageView: View {
                             }
                         }
                     }
+                    .help(entry.url.path)
                     .contextMenu {
                         if entry.kind != .deleted {
                             Button(L10n.text(.revealFinder)) {
@@ -344,8 +348,8 @@ struct StorageView: View {
                         }
                     }
                 }
-                .width(min: 150, ideal: 220)
-                if !compact {
+                .width(min: 114, ideal: compact ? 145 : 190)
+                if showLocation {
                     TableColumn(
                         L10n.location(),
                         value: \.storageParentPath
@@ -355,6 +359,8 @@ struct StorageView: View {
                             .lineLimit(1)
                     }
                     .width(min: 120, ideal: 190)
+                }
+                if !compact {
                     TableColumn(
                         L10n.text(.storageChangesType),
                         value: \.storageKindSortValue
@@ -379,12 +385,14 @@ struct StorageView: View {
                     L10n.text(.storageChangesSize),
                     value: \.magnitudeBytes
                 ) { entry in
-                    Text(changeSize(entry))
+                    Text((entry.confidence == .estimated ? "≈" : "") + changeSize(entry))
+                        .lineLimit(1)
+                        .help(entry.confidence == .estimated ? L10n.text(.growthEstimate) : changeSize(entry))
                         .fontWeight(entry.isHighlighted ? .bold : .regular)
                         .foregroundStyle(entry.isHighlighted ? .orange : .primary)
                         .monospacedDigit()
                 }
-                .width(min: 90, ideal: 105)
+                .width(min: 100, ideal: 110)
             } rows: {
                 ForEach(visibleChanges)
             }
@@ -397,9 +405,10 @@ struct StorageView: View {
             .nativeTableHoverHighlight { row in
                 visibleChanges.indices.contains(row)
             }
+            // NSTableView retains obsolete column widths when its column
+            // set changes. Keep selection and sorting in the enclosing view.
+            .id(compact ? 2 : (showLocation ? 5 : 4))
         }
-
-
     }
 
     private func workspaceNavigationToolbar<Trailing: View>(
@@ -442,21 +451,20 @@ struct StorageView: View {
                     changeSafetyPicker
                 }
             }
-            .frame(minWidth: 320)
+            .frame(minWidth: 282)
 
-            VStack(alignment: .trailing, spacing: 8) {
-                HStack(alignment: .bottom, spacing: 10) {
-                    changeFilter(L10n.text(.storageChangesRange)) {
-                        changeTimePicker
-                    }
-                    changeFilter(L10n.text(.storageChangesType)) {
-                        changeKindPicker
-                    }
+            HStack(alignment: .bottom, spacing: 4) {
+                changeFilter(L10n.text(.storageChangesRange)) {
+                    changeTimePicker
+                }
+                changeFilter(L10n.text(.storageChangesType)) {
+                    changeKindPicker
                 }
                 changeFilter(L10n.text(.storageChangesSafety)) {
                     changeSafetyPicker
                 }
             }
+            .controlSize(.small)
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
@@ -512,7 +520,7 @@ struct StorageView: View {
             Text(verbatim: L10n.text(.storageChanges30Days)).tag(StorageChangeTimeRange.month)
         }
         .labelsHidden()
-        .frame(width: 105)
+        .frame(minWidth: 90, maxWidth: 105)
         .accessibilityLabel(L10n.text(.storageChangesRange))
         .accessibilityIdentifier("storage-change-time-range")
     }
@@ -525,7 +533,7 @@ struct StorageView: View {
             Text(verbatim: L10n.text(.storageChangesDeleted)).tag(StorageChangeKindFilter.deleted)
         }
         .labelsHidden()
-        .frame(width: 90)
+        .frame(minWidth: 76, maxWidth: 90)
         .accessibilityLabel(L10n.text(.storageChangesType))
         .accessibilityIdentifier("storage-change-kind")
     }
@@ -538,7 +546,7 @@ struct StorageView: View {
                 .tag(StorageChangeSafetyFilter.safe)
         }
         .labelsHidden()
-        .frame(width: 105)
+        .frame(minWidth: 90, maxWidth: 105)
         .accessibilityLabel(L10n.text(.storageChangesSafety))
         .accessibilityIdentifier("storage-change-safety")
     }
@@ -754,20 +762,41 @@ private struct StorageChangeSummary: View {
     let projection: StorageChangeProjection
 
     var body: some View {
-        HStack(spacing: 20) {
-            metric(L10n.text(.storageChangesAdded), projection.addedBytes)
-            metric(L10n.text(.storageChangesGrown), projection.grownBytes)
-            metric(L10n.text(.storageChangesReleased), projection.releasedBytes)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: L10n.text(.storageChangesDiskDelta))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(diskDelta)
-                    .font(.headline)
-                    .monospacedDigit()
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                added
+                grown
+                deleted
+                capacity
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 420)
+            VStack(spacing: 8) {
+                HStack {
+                    added
+                    grown
+                }
+                HStack {
+                    deleted
+                    capacity
+                }
+            }
         }
+    }
+
+    private var added: some View { metric(L10n.text(.storageChangesAdded), projection.addedBytes) }
+    private var grown: some View { metric(L10n.text(.storageChangesGrown), projection.grownBytes) }
+    private var deleted: some View { metric(L10n.text(.storageChangesDeleted), projection.releasedBytes) }
+
+    private var capacity: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: L10n.text(.storageChangesDiskDelta))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(diskDelta)
+                .font(.headline)
+                .monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var diskDelta: String {
