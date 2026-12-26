@@ -4,6 +4,24 @@ import SpacePilotCore
 @testable import SpacePilot
 
 final class ApplicationCacheArchitectureTests: XCTestCase {
+    @MainActor
+    func testRunningOwnerBlocksOnlyItsOwnCache() {
+        let owner = UUID()
+        func item(_ category: ItemCategory, _ bytes: Int64, _ id: UUID) -> ScannedItem {
+            ScannedItem(url: URL(fileURLWithPath: "/tmp/fixture-\(bytes)"), logicalSize: bytes,
+                        allocatedSize: bytes, category: category, risk: .safe, ownerID: id, explanation: "Fixture")
+        }
+        let blocked = item(.cache, 5000, owner)
+        let other = item(.cache, 8000, UUID())
+        let installer = item(.installer, 4000, owner)
+        let review = AppModel.BlockedCacheReview(items: [blocked, other, installer],
+                                                 runningIDs: [owner], applicationNames: "Example")
+        XCTAssertEqual(review.blocked.map(\.id), [blocked.id])
+        XCTAssertEqual(review.available.map(\.id), [other.id, installer.id])
+        XCTAssertTrue(review.message.contains(ByteCount.string(5000)))
+        XCTAssertTrue(review.message.contains(ByteCount.string(12000)))
+    }
+
     func testOnlyVisibleSelectedItemsAreReviewed() {
         func item(_ name: String, _ risk: RiskLevel = .safe) -> ScannedItem {
             ScannedItem(url: URL(fileURLWithPath: "/tmp/").appendingPathComponent(name),

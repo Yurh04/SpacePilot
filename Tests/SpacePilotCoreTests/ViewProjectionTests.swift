@@ -751,6 +751,7 @@ final class ViewProjectionTests: XCTestCase {
         XCTAssertEqual(projection.availableBytes, 800)
         XCTAssertEqual(projection.analyzedBytes, 600)
         XCTAssertEqual(projection.unattributedBytes, 600)
+        XCTAssertEqual(projection.analyzedExcessBytes, 0)
         XCTAssertEqual(projection.items(category: .cache, oldOnly: false).map(\.id), [
             oldCache.id, recentCache.id
         ])
@@ -837,6 +838,7 @@ final class ViewProjectionTests: XCTestCase {
         XCTAssertEqual(projection.categories.count, 1)
         XCTAssertEqual(projection.categories.first?.category, .system)
         XCTAssertEqual(projection.categories.first?.allocatedSize, 600)
+        XCTAssertEqual(projection.analyzedExcessBytes, 100)
         XCTAssertEqual(projection.categories.first?.itemCount, 1)
         XCTAssertEqual(projection.unattributedBytes, 0)
     }

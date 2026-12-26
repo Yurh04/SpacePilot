@@ -32,6 +32,13 @@ struct AIManagementOverviewView: View {
     let updateError: String?
     let onCheckUpdates: () -> Void
     let onCancelUpdateCheck: () -> Void
+    var measuredBytes: [String: Int64] = [:]
+
+    private var rankedAgents: [AIAgentEntry] {
+        agents.filter { measuredBytes[$0.id, default: 0] > 0 }
+            .sorted { measuredBytes[$0.id, default: 0] > measuredBytes[$1.id, default: 0] }
+            .prefix(3).map { $0 }
+    }
 
     private var partialCoverageCount: Int {
         managementProjection.recordsWithCoverageFailures.count
@@ -88,29 +95,43 @@ struct AIManagementOverviewView: View {
                                       systemImage: "exclamationmark.triangle", isError: true)
                 }
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 135), spacing: 8)], spacing: 8) {
-                    AIMetricTile(title: L10n.text(.aiOverviewApps), value: appCount.formatted(),
-                                 systemImage: "square.grid.2x2.fill")
-                    AIMetricTile(title: L10n.skills(), value: globalSkillCount.formatted(),
-                                 systemImage: "sparkles", tint: .purple)
-                    AIMetricTile(title: L10n.plugins(), value: globalPluginCount.formatted(),
-                                 systemImage: "puzzlepiece.extension.fill", tint: .orange)
-                    AIMetricTile(title: L10n.text(.aiOverviewCLIs), value: cliCount.formatted(),
-                                 systemImage: "terminal.fill", tint: .teal)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { metrics }.frame(minWidth: 585)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) { metrics }
                 }
 
-                if !agents.isEmpty {
-                    AIWorkspaceCard(title: L10n.text(.aiSectionApps), systemImage: "square.grid.2x2") {
+                if !healthFindings.isEmpty {
+                    AIWorkspaceCard(title: L10n.text(.aiHealthSection), systemImage: "heart.text.clipboard", tint: .orange) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 225), alignment: .leading)],
+                                  alignment: .leading, spacing: 14) {
+                            ForEach(healthFindings) { finding in
+                                HStack(alignment: .top, spacing: 12) {
+                                    AIWorkspaceIcon(
+                                        systemImage: finding.severity == .warning ? "exclamationmark.triangle" : "info.circle",
+                                        tint: finding.severity == .warning ? .orange : .blue, size: 30
+                                    )
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(healthLabel(finding.kind)).fontWeight(.medium)
+                                        Text(healthValue(finding))
+                                            .font(.callout).foregroundStyle(.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if !rankedAgents.isEmpty {
+                    AIWorkspaceCard(title: L10n.text(.agentStorage), systemImage: "square.grid.2x2") {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 8)], spacing: 8) {
-                            ForEach(agents) { agent in
+                            ForEach(rankedAgents) { agent in
                                 Button { onSelectAgent(agent.id) } label: {
                                     HStack(spacing: 8) {
                                         AgentIcon(descriptor: agent.icon, size: 28)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(agent.displayName)
                                                 .fontWeight(.medium).lineLimit(1).truncationMode(.tail)
-                                            Text(agent.locality == .local
-                                                 ? L10n.text(.aiAgentsLocal) : L10n.text(.aiAgentsRemote))
+                                            Text(ByteCount.string(measuredBytes[agent.id, default: 0]))
                                                 .font(.caption).foregroundStyle(.secondary)
                                         }
                                         Spacer(minLength: 0)
@@ -136,29 +157,13 @@ struct AIManagementOverviewView: View {
                         Label("\(L10n.text(.aiAgentHooks)) · \(hookCount)", systemImage: "point.3.connected.trianglepath.dotted")
                     }
                     .foregroundStyle(.secondary)
-                    LabeledContent(L10n.text(.aiOverviewPartialCoverage), value: partialCoverageCount.formatted())
+                    if partialCoverageCount > 0 {
+                        LabeledContent(L10n.text(.aiOverviewPartialCoverage), value: partialCoverageCount.formatted())
+                    }
                 }
 
                 updateCard
 
-                if !healthFindings.isEmpty {
-                    AIWorkspaceCard(title: L10n.text(.aiHealthSection), systemImage: "heart.text.clipboard", tint: .orange) {
-                        ForEach(healthFindings) { finding in
-                            HStack(alignment: .top, spacing: 12) {
-                                AIWorkspaceIcon(
-                                    systemImage: finding.severity == .warning ? "exclamationmark.triangle" : "info.circle",
-                                    tint: finding.severity == .warning ? .orange : .blue, size: 30
-                                )
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(healthLabel(finding.kind)).fontWeight(.medium)
-                                    Text(healthValue(finding))
-                                        .font(.callout).foregroundStyle(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                        }
-                    }
-                }
                 if duplication.duplicatedEntityCount > 0 {
                     AIWorkspaceCard(title: L10n.text(.aiDuplicateStorage), systemImage: "square.on.square", tint: .purple) {
                         Text(L10n.duplicateSummary(
@@ -184,6 +189,18 @@ struct AIManagementOverviewView: View {
         .background(.background.secondary)
     }
 
+    @ViewBuilder
+    private var metrics: some View {
+        AIMetricTile(title: L10n.text(.aiOverviewApps), value: appCount.formatted(),
+                     systemImage: "square.grid.2x2.fill")
+        AIMetricTile(title: L10n.skills(), value: globalSkillCount.formatted(),
+                     systemImage: "sparkles", tint: .purple)
+        AIMetricTile(title: L10n.plugins(), value: globalPluginCount.formatted(),
+                     systemImage: "puzzlepiece.extension.fill", tint: .orange)
+        AIMetricTile(title: L10n.text(.standaloneCLI), value: cliCount.formatted(),
+                     systemImage: "terminal.fill", tint: .teal)
+    }
+
     private var updateCard: some View {
         AIWorkspaceCard(title: L10n.text(.aiUpdateSection), systemImage: "arrow.triangle.2.circlepath", tint: .teal) {
             HStack(spacing: 12) {
@@ -201,12 +218,18 @@ struct AIManagementOverviewView: View {
                 Label(updateError, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 16)], alignment: .leading, spacing: 16) {
-                updateMetric(L10n.text(.aiUpdateSummaryAvailable), count: updateSummary.updateAvailableCount, color: .blue)
-                updateMetric(L10n.text(.aiUpdateSummaryUpToDate), count: updateSummary.upToDateCount, color: .green)
-                updateMetric(L10n.text(.aiUpdateSummaryUnknown), count: updateSummary.unknownCount, color: .secondary)
-                updateMetric(L10n.text(.aiUpdateSummaryFailed), count: updateSummary.failedCount, color: .orange)
-                updateMetric(L10n.text(.aiUpdateSummaryUnsupported), count: updateSummary.unsupportedCount, color: .secondary)
+            if updateSummary == .empty {
+                if !isCheckingUpdates && updateError == nil {
+                    Text(L10n.text(.notChecked)).foregroundStyle(.secondary)
+                }
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 16)], alignment: .leading, spacing: 16) {
+                    updateMetric(L10n.text(.aiUpdateSummaryAvailable), count: updateSummary.updateAvailableCount, color: .blue)
+                    updateMetric(L10n.text(.aiUpdateSummaryUpToDate), count: updateSummary.upToDateCount, color: .green)
+                    updateMetric(L10n.text(.aiUpdateSummaryUnknown), count: updateSummary.unknownCount, color: .secondary)
+                    updateMetric(L10n.text(.aiUpdateSummaryFailed), count: updateSummary.failedCount, color: .orange)
+                    updateMetric(L10n.text(.aiUpdateSummaryUnsupported), count: updateSummary.unsupportedCount, color: .secondary)
+                }
             }
             Text(L10n.text(.aiUpdateReadOnlyFooter)).font(.caption).foregroundStyle(.secondary)
         }

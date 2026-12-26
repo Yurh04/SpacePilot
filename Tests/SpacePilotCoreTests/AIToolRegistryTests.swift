@@ -187,6 +187,25 @@ final class AIToolRegistryTests: XCTestCase {
         XCTAssertEqual(record.evidence.applicationURL, URL(filePath: "/Applications/Codex.app"))
     }
 
+    func testDesktopFamilyIncludesCodexDataWithoutInventingAStandaloneCLI() async throws {
+        let home = URL(filePath: "/fixture")
+        let root = canonical(home, ".codex")
+        let registry = AIToolRegistry(
+            definitions: KnownAIToolDefinitions.all.filter { ["chatgpt", "codex"].contains($0.id) },
+            applicationLocator: StubApplicationLocator(
+                installed: ["com.openai.codex": URL(filePath: "/Applications/ChatGPT.app")]
+            ),
+            directoryProbe: StubDirectoryProbe(results: [root: .present]),
+            cliProbe: makeCLIProbe()
+        )
+        let records = try await registry.discover(homeDirectory: home)
+        let agents = AIAgentProjection(records: records)
+        let family = try XCTUnwrap(agents.localAgents.first { $0.id == "chatgpt" })
+        XCTAssertEqual(family.dataRoots.map { AIToolRegistry.canonicalKey($0) }, [root])
+        XCTAssertNil(family.executableURL)
+        XCTAssertFalse(family.formFactors.contains(.cli))
+    }
+
     func testOmitsToolWithNoEvidence() async throws {
         let home = URL(filePath: "/Users/test")
         let definition = AIToolDefinition(

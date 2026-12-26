@@ -128,10 +128,32 @@ final class OverviewDashboardStateTests: XCTestCase {
 
     @MainActor
     func testCategorySizeLabelUsesReadableByteUnits() {
-        let label = AnalyzedCategoryChart.sizeLabel(for: 25_000_000_000)
+        let label = ByteCount.string(25_000_000_000)
 
         XCTAssertTrue(label.contains("GB"), label)
         XCTAssertFalse(label.uppercased().contains("E"), label)
+    }
+
+    func testTrendUsesLastSampleOfEachDayInsideWindow() {
+        let start = Calendar.current.startOfDay(for: .now)
+        let samples = [60, 30, -1, 90_000].map { seconds in
+            DiskSpaceObservation(observedAt: start.addingTimeInterval(Double(seconds)),
+                                 totalCapacity: 1000, availableCapacity: Int64(seconds))
+        }
+        XCTAssertEqual(OverviewDashboardState.dailySamples(samples, cutoff: start).map(\.id),
+                       [samples[0].id, samples[3].id])
+    }
+
+    func testDashboardRanksPhysicalSpaceWithFiveEntries() {
+        let applications = (1...6).map { i in
+            ApplicationRecord(name: "App \(i)", bundleIdentifier: nil, version: nil,
+                url: URL(fileURLWithPath: "/Applications/Example\(i).app"), executableURL: nil,
+                allocatedSize: Int64(i))
+        }
+        let snapshot = ScanSnapshot(completedAt: .now, volume: nil, items: [], applications: applications,
+                                    aiApplications: [], plugins: [], skills: [], coverage: .complete)
+        XCTAssertEqual(AppSnapshotProjection(snapshot: snapshot).largestApplications.map(\.totalAllocatedSize),
+                       [6, 5, 4, 3, 2])
     }
 
     private func state(

@@ -55,6 +55,7 @@ struct CleanupCenterView: View {
         case .recommended:
             RecommendedCleanupView(
                 projection: safeCleanup,
+                owners: applicationCaches?.ownersByItem ?? [:],
                 hasSnapshot: hasSnapshot,
                 searchText: searchText,
                 reviewCleanup: reviewSafeCleanup
@@ -80,6 +81,7 @@ struct CleanupCenterView: View {
 
 private struct RecommendedCleanupView: View {
     let projection: SafeCleanupProjection?
+    let owners: [UUID: ApplicationCacheGroup]
     let hasSnapshot: Bool
     let searchText: String
     let reviewCleanup: ([ScannedItem]) -> Void
@@ -139,7 +141,8 @@ private struct RecommendedCleanupView: View {
                         Toggle("", isOn: selectionBinding(for: item.id))
                             .labelsHidden()
                             .toggleStyle(.checkbox)
-                        StorageItemRow(item: item)
+                            .accessibilityLabel(owners[item.id]?.name ?? item.url.lastPathComponent)
+                        StorageItemRow(item: item, owner: owners[item.id])
                     }
                     .padding(.vertical, 4)
                 }
@@ -160,7 +163,8 @@ private struct RecommendedCleanupView: View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return projection?.items ?? [] }
         return (projection?.items ?? []).filter {
-            $0.url.lastPathComponent.localizedCaseInsensitiveContains(query)
+            owners[$0.id]?.name.localizedCaseInsensitiveContains(query) == true
+                || $0.url.lastPathComponent.localizedCaseInsensitiveContains(query)
                 || $0.url.path.localizedCaseInsensitiveContains(query)
                 || L10n.explanation($0.explanation)
                     .localizedCaseInsensitiveContains(query)

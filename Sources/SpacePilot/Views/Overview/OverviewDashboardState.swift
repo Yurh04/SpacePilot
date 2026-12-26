@@ -1,7 +1,7 @@
 import Foundation
 import SpacePilotCore
 
-struct OverviewDashboardState: Equatable {
+struct OverviewDashboardState: Equatable, Sendable {
     enum CapacityStatus: Equatable {
         case unknown
         case healthy
@@ -17,12 +17,25 @@ struct OverviewDashboardState: Equatable {
     }
 
     struct RecentStorageChanges: Equatable {
+        let increases: [StorageChangeEntry]
+        let samples: [DiskSpaceObservation]
         let addedBytes: Int64
         let grownBytes: Int64
         let releasedBytes: Int64
         let safeToCleanBytes: Int64
         let availableCapacityDelta: Int64?
         let hasCoverageGap: Bool
+    }
+
+    static func dailySamples(_ observations: [DiskSpaceObservation], cutoff: Date) -> [DiskSpaceObservation] {
+        let calendar = Calendar.current
+        var latest: [Date: DiskSpaceObservation] = [:]
+        for sample in observations where sample.observedAt >= cutoff {
+            let day = calendar.startOfDay(for: sample.observedAt)
+            if let current = latest[day], current.observedAt >= sample.observedAt { continue }
+            latest[day] = sample
+        }
+        return latest.values.sorted { $0.observedAt < $1.observedAt }
     }
 
     let capacityStatus: CapacityStatus
@@ -61,6 +74,10 @@ struct OverviewDashboardState: Equatable {
             )
         }
 
+        recentStorageChanges = Self.weeklySummary(changeHistory, now: now)
+    }
+
+    static func weeklySummary(_ changeHistory: StorageChangeHistory, now: Date = .now) -> RecentStorageChanges? {
         if changeHistory.baselineEstablishedAt != nil || !changeHistory.entries.isEmpty {
             let allChanges = StorageChangeProjection(
                 history: changeHistory,
@@ -72,7 +89,9 @@ struct OverviewDashboardState: Equatable {
             let safeToCleanBytes = changeHistory.entries.lazy
                 .filter { $0.observedAt >= cutoff && $0.isSafeToClean }
                 .reduce(Int64(0)) { $0 + $1.afterBytes }
-            recentStorageChanges = RecentStorageChanges(
+            return RecentStorageChanges(
+                increases: Array(allChanges.entries.filter { $0.kind != .deleted }.prefix(3)),
+                samples: Self.dailySamples(changeHistory.observations, cutoff: cutoff),
                 addedBytes: allChanges.addedBytes,
                 grownBytes: allChanges.grownBytes,
                 releasedBytes: allChanges.releasedBytes,
@@ -81,7 +100,7 @@ struct OverviewDashboardState: Equatable {
                 hasCoverageGap: allChanges.hasIncompleteRecords
             )
         } else {
-            recentStorageChanges = nil
+            return nil
         }
     }
 }

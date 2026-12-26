@@ -113,6 +113,9 @@ public enum KnownAIToolDefinitions {
             displayName: "ChatGPT",
             applicationBundleIdentifiers: ["com.openai.codex"],
             dataRootRelativePaths: [
+                // The desktop bundle can provide Codex without an independent CLI.
+                // Its storage is shared within the product family and deduplicated.
+                ".codex",
                 "Library/Application Support/Codex",
                 "Library/Application Support/OpenAI/ChatGPT",
                 "Library/Application Support/OpenAI/Codex"

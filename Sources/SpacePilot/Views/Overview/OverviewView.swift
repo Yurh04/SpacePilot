@@ -1,9 +1,10 @@
+import Charts
 import SpacePilotCore
 import SwiftUI
 
 struct OverviewView: View {
-    let projection: OverviewProjection?
-    let hasSnapshot: Bool
+    let snapshot: AppSnapshotProjection?
+    let scannedAt: Date?
     let latestCleanup: CleanupTransaction?
     let changeHistory: StorageChangeHistory
     let startScan: () -> Void
@@ -12,14 +13,18 @@ struct OverviewView: View {
     let openRecentChanges: () -> Void
     let openInstallers: () -> Void
     let openApplications: () -> Void
+    let openApplication: (UUID) -> Void
     let openHistory: () -> Void
     let openDiskAccessSettings: () -> Void
+    @State private var weeklySummary: OverviewDashboardState.RecentStorageChanges?
+    @State private var showCoverage = false
+    @State private var showingFiles = false
 
     var body: some View {
         Group {
-            if let projection {
-                dashboard(projection)
-            } else if hasSnapshot {
+            if let snapshot {
+                dashboard(snapshot)
+            } else if scannedAt != nil {
                 ProgressView(L10n.preparingSummary())
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -34,531 +39,303 @@ struct OverviewView: View {
             }
         }
         .navigationTitle(L10n.overview())
-    }
-
-    private func dashboard(_ projection: OverviewProjection) -> some View {
-        let state = OverviewDashboardState(
-            projection: projection,
-            latestCleanup: latestCleanup,
-            changeHistory: changeHistory
-        )
-
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                storageStatus(projection, status: state.capacityStatus)
-                topActionRow(projection)
-
-                primaryWorkspace(
-                    projection,
-                    recentCleanup: state.recentCleanup,
-                    recentStorageChanges: state.recentStorageChanges
-                )
-            }
-            .frame(maxWidth: 1_200, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 14)
+        .task(id: changeHistory) {
+            let history = changeHistory
+            let summary = await Task.detached(priority: .userInitiated) {
+                OverviewDashboardState.weeklySummary(history)
+            }.value
+            guard !Task.isCancelled else { return }
+            weeklySummary = summary
         }
     }
 
-    private func storageStatus(
-        _ projection: OverviewProjection,
-        status: OverviewDashboardState.CapacityStatus
-    ) -> some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    Image(systemName: status.icon)
-                        .font(.title2)
-                        .foregroundStyle(status.tint)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: L10n.text(.overviewStorageStatus))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text(verbatim: status.title)
-                            .font(.title3.weight(.semibold))
+    private func dashboard(_ snapshot: AppSnapshotProjection) -> some View {
+        let state = OverviewDashboardState(
+            projection: snapshot.overview, latestCleanup: latestCleanup
+        )
+        return GeometryReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    capacity(snapshot, state: state)
+                    cleanupAction(snapshot.safeCleanup)
+                    let columns = proxy.size.width >= 820
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+                        : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+                    columns {
+                        ranking(snapshot)
+                        VStack(alignment: .leading, spacing: 16) {
+                            recentChangesSummary(weeklySummary)
+                            if let recentCleanup = state.recentCleanup {
+                                recentCleanupSummary(recentCleanup)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
                     }
+                }
+                .padding(.horizontal, 22)
+                .padding(.vertical, 16)
+                .frame(maxWidth: 1240)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
 
+    private func capacity(_ snapshot: AppSnapshotProjection, state: OverviewDashboardState) -> some View {
+        let projection = snapshot.overview
+        let status = state.capacityStatus
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label(L10n.text(.storageInternalDisk), systemImage: "internaldrive.fill")
+                    .font(.headline)
+                Spacer()
+                if let scannedAt {
+                    Text("\(L10n.text(.lastScan))  \(scannedAt.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if projection.hasWholeDiskCapacity {
+                let fraction = Double(projection.availableBytes) / Double(projection.totalCapacityBytes)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(ByteCount.string(projection.availableBytes))
+                        .font(.system(size: 32, weight: .semibold, design: .rounded))
+                        .monospacedDigit().contentTransition(.numericText())
+                    Text("\(L10n.text(.storageAvailable)) · \(fraction.formatted(.percent.precision(.fractionLength(1))))")
+                        .foregroundStyle(.secondary)
                     Spacer()
+                    Label(status.title, systemImage: status.icon)
+                        .font(.callout.weight(.medium)).foregroundStyle(status.tint)
+                        .help(L10n.text(.healthyThreshold))
+                }
+                StorageCapacityHeader(projection: snapshot.storage, dashboard: true, openApplications: openApplications)
+            } else {
+                Label(L10n.text(.overviewDiskCapacityUnavailableDescription), systemImage: status.icon)
+            }
+            if !projection.coverage.isComplete {
+                Divider()
+                HStack(spacing: 8) {
+                    Image(systemName: "lock.trianglebadge.exclamationmark").foregroundStyle(.orange)
+                    Text(L10n.text(.overviewLimitedCoverage)).fontWeight(.medium)
+                    Button(L10n.inaccessibleFolderCount(projection.coverage.deniedPaths.count)) {
+                        showCoverage = true
+                    }
+                    .buttonStyle(.link)
+                    .popover(isPresented: $showCoverage) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(L10n.text(.coverageDetails)).font(.headline)
+                            Text(L10n.text(.overviewLimitedCoverageDescription)).foregroundStyle(.secondary)
+                            List(projection.coverage.deniedPaths, id: \.self) { url in
+                                Text(verbatim: (url.path as NSString).abbreviatingWithTildeInPath)
+                                    .lineLimit(1).truncationMode(.middle).help(url.path)
+                            }
+                        }
+                        .frame(width: 440, height: 310).padding()
+                    }
+                    Spacer()
+                    Button(L10n.text(.settingsOpenDiskAccess), action: openDiskAccessSettings)
+                        .controlSize(.small)
+                }
+                .font(.callout)
+            }
+        }
+        .panel()
+    }
 
-                    if projection.hasWholeDiskCapacity {
-                        VStack(alignment: .trailing, spacing: 1) {
-                            Text(ByteCount.string(projection.availableBytes))
-                                .font(.title3.weight(.semibold))
-                                .monospacedDigit()
-                                .contentTransition(.numericText())
-                            Text(verbatim: L10n.text(.overviewDiskAvailable))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+    private func cleanupAction(_ cleanup: SafeCleanupProjection) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: "sparkles").font(.title).foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(L10n.text(.overviewSafeRecommendations)).font(.headline)
+                    Text(ByteCount.string(cleanup.totalBytes)).font(.title2.bold()).foregroundStyle(.tint)
+                }
+                Text("\(L10n.itemCount(cleanup.items.count))  ·  \(L10n.text(.cleanupFootprint))")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(L10n.text(.reviewCount), action: openCleanupCenter)
+                .buttonStyle(.borderedProminent).controlSize(.large)
+        }
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func ranking(_ snapshot: AppSnapshotProjection) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Picker(L10n.text(.overviewSpaceDetails), selection: $showingFiles) {
+                    Text(L10n.text(.topApps)).tag(false)
+                    Text(L10n.text(.topFiles)).tag(true)
+                }
+                .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 260)
+                Spacer()
+                Button(action: openInstallers) {
+                    Label(L10n.text(.overviewViewInstallers), systemImage: "shippingbox.and.arrow.backward.fill")
+                }
+                .buttonStyle(.link)
+            }
+            if showingFiles {
+                ForEach(snapshot.storage.largestItems.prefix(5)) { item in
+                    rankRow(item.url, title: item.url.lastPathComponent, bytes: item.allocatedSize,
+                            peak: snapshot.storage.largestItems.first?.allocatedSize) {
+                        FinderReveal.reveal(item.url)
+                    }
+                    .help(L10n.text(.revealFinder))
+                }
+            } else {
+                ForEach(snapshot.largestApplications) { app in
+                    rankRow(app.application.url, title: app.application.name, bytes: app.totalAllocatedSize,
+                            peak: snapshot.largestApplications.first?.totalAllocatedSize) {
+                        openApplication(app.id)
+                    }
+                }
+            }
+            if showingFiles ? snapshot.storage.largestItems.isEmpty : snapshot.largestApplications.isEmpty {
+                Text(L10n.noData()).foregroundStyle(.secondary)
+            }
+            Divider()
+            Button(showingFiles ? L10n.text(.overviewViewLargestItems) : L10n.text(.overviewViewApplications),
+                   action: showingFiles ? openStorage : openApplications).buttonStyle(.link)
+        }
+        .panel()
+    }
+
+    private func rankRow(_ url: URL, title: String, bytes: Int64, peak: Int64?,
+                         action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                FileSystemItemIcon(url: url, size: 30)
+                VStack(spacing: 4) {
+                    HStack {
+                        Text(verbatim: title).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Text(ByteCount.string(bytes)).monospacedDigit().fixedSize()
+                    }
+                    ProgressView(value: Double(bytes), total: Double(max(peak ?? bytes, 1)))
+                        .controlSize(.small).accessibilityHidden(true)
+                }
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(ByteCount.string(bytes))")
+    }
+
+    private func recentChangesSummary(_ changes: OverviewDashboardState.RecentStorageChanges?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label(L10n.text(.overviewRecentChangesSummary), systemImage: "clock.arrow.circlepath")
+                    .font(.headline)
+                Spacer()
+                Button(L10n.text(.overviewViewRecentChanges), action: openRecentChanges).buttonStyle(.link)
+            }
+            if let changes {
+                if changes.hasCoverageGap {
+                    Label(L10n.text(.incomplete), systemImage: "exclamationmark.triangle")
+                        .font(.callout).foregroundStyle(.secondary)
+                        .help(L10n.text(.storageChangesCoverageGap))
+                }
+                if let delta = changes.availableCapacityDelta {
+                    HStack {
+                        Text(L10n.text(.storageChangesDiskDelta)).foregroundStyle(.secondary)
+                        Spacer()
+                        Text((delta > 0 ? "+" : "") + ByteCount.string(delta))
+                            .font(.headline).monospacedDigit()
+                    }
+                }
+                if changes.samples.count > 1 {
+                    Chart(changes.samples) { sample in
+                        PointMark(x: .value(L10n.text(.storageChangesTime), sample.observedAt),
+                                  y: .value(L10n.text(.storageAvailable), sample.availableCapacity))
+                            .symbolSize(14)
+                        if !changes.hasCoverageGap {
+                            LineMark(x: .value(L10n.text(.storageChangesTime), sample.observedAt),
+                                     y: .value(L10n.text(.storageAvailable), sample.availableCapacity))
                         }
                     }
-
-                    Button(action: startScan) {
-                        Label(L10n.text(.overviewRescan), systemImage: "arrow.clockwise")
+                    .chartYScale(domain: .automatic(includesZero: false))
+                    .chartYAxis(.hidden)
+                    .chartXAxis {
+                        AxisMarks(values: .automatic(desiredCount: 4)) {
+                            AxisValueLabel(format: .dateTime.month().day())
+                        }
                     }
-                    .buttonStyle(.bordered)
+                    .frame(height: 62)
+                    .accessibilityLabel(L10n.text(.storageAvailable))
                 }
-
-                if projection.hasWholeDiskCapacity {
-                    ProgressView(value: usedFraction(projection))
-                        .tint(status.tint)
-                        .accessibilityLabel(L10n.text(.overviewInternalDiskUsed))
-                        .animation(.snappy(duration: 0.25), value: usedFraction(projection))
-                }
-
-                ViewThatFits(in: .horizontal) {
+                if !changes.hasCoverageGap || !changes.increases.isEmpty || changes.releasedBytes > 0 {
                     HStack(spacing: 0) {
-                        metric(
-                            L10n.text(.overviewDiskAvailable),
-                            value: projection.hasWholeDiskCapacity
-                                ? ByteCount.string(projection.availableBytes)
-                                : "—",
-                            icon: "internaldrive"
-                        )
-                        Divider()
-                        metric(
-                            L10n.text(.overviewSafeRecommendations),
-                            value: ByteCount.string(projection.reclaimableBytes),
-                            icon: "sparkles"
-                        )
-                        Divider()
-                        metric(
-                            L10n.text(.overviewAnalyzedLocally),
-                            value: ByteCount.string(projection.analyzedBytes),
-                            icon: "chart.bar.xaxis"
-                        )
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        metric(
-                            L10n.text(.overviewDiskAvailable),
-                            value: projection.hasWholeDiskCapacity
-                                ? ByteCount.string(projection.availableBytes)
-                                : "—",
-                            icon: "internaldrive"
-                        )
-                        metric(
-                            L10n.text(.overviewSafeRecommendations),
-                            value: ByteCount.string(projection.reclaimableBytes),
-                            icon: "sparkles"
-                        )
-                        metric(
-                            L10n.text(.overviewAnalyzedLocally),
-                            value: ByteCount.string(projection.analyzedBytes),
-                            icon: "chart.bar.xaxis"
-                        )
+                        recentChangeMetric(L10n.text(.overviewRecentAdded), changes.addedBytes, changes.hasCoverageGap)
+                        recentChangeMetric(L10n.text(.overviewRecentGrown), changes.grownBytes, changes.hasCoverageGap)
+                        recentChangeMetric(L10n.text(.overviewRecentReleased), changes.releasedBytes, changes.hasCoverageGap)
                     }
                 }
-            }
-            .padding(6)
-        }
-    }
-
-    private func metric(_ title: String, value: String, icon: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(verbatim: value)
-                    .font(.headline)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(minWidth: 145, maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 4)
-    }
-
-    private func primaryWorkspace(
-        _ projection: OverviewProjection,
-        recentCleanup: OverviewDashboardState.RecentCleanup?,
-        recentStorageChanges: OverviewDashboardState.RecentStorageChanges?
-    ) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 16) {
-                summaryWorkspace(
-                    projection,
-                    recentCleanup: recentCleanup,
-                    recentStorageChanges: recentStorageChanges
-                )
-                    .frame(
-                        minWidth: 360,
-                        maxWidth: .infinity,
-                        maxHeight: .infinity,
-                        alignment: .top
-                    )
-                insightsWorkspace(projection)
-                    .frame(
-                        minWidth: 360,
-                        maxWidth: .infinity,
-                        maxHeight: .infinity,
-                        alignment: .top
-                    )
-            }
-            .fixedSize(horizontal: false, vertical: true)
-
-            VStack(alignment: .leading, spacing: 16) {
-                summaryWorkspace(
-                    projection,
-                    recentCleanup: recentCleanup,
-                    recentStorageChanges: recentStorageChanges
-                )
-                insightsWorkspace(projection)
-            }
-        }
-    }
-
-    private func summaryWorkspace(
-        _ projection: OverviewProjection,
-        recentCleanup: OverviewDashboardState.RecentCleanup?,
-        recentStorageChanges: OverviewDashboardState.RecentStorageChanges?
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            cleanupRecommendationsCard(
-                projection
-            )
-
-            if let recentStorageChanges {
-                recentChangesCard(recentStorageChanges)
-            }
-
-            if let recentCleanup {
-                recentCleanupCard(recentCleanup)
-                    .frame(maxHeight: .infinity, alignment: .top)
-            }
-        }
-    }
-
-    private func cleanupRecommendationsCard(
-        _ projection: OverviewProjection
-    ) -> some View {
-        GroupBox {
-            cleanupAction(projection)
-                .padding(6)
-        }
-    }
-
-    private func recentChangesCard(
-        _ recentStorageChanges: OverviewDashboardState.RecentStorageChanges
-    ) -> some View {
-        GroupBox {
-            recentChangesSummary(recentStorageChanges)
-                .padding(6)
-        }
-    }
-
-    private func recentCleanupCard(
-        _ recentCleanup: OverviewDashboardState.RecentCleanup
-    ) -> some View {
-        GroupBox {
-            recentCleanupSummary(recentCleanup)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .padding(6)
-        }
-    }
-
-    private func cleanupAction(_ projection: OverviewProjection) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: "sparkles")
-                .font(.title2)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 30)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: L10n.text(.overviewReviewSafeCleanup))
-                    .font(.headline)
-                Text(ByteCount.string(projection.reclaimableBytes))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-
-            Spacer()
-
-            Button(L10n.text(.overviewReviewSafeCleanup)) {
-                openCleanupCenter()
-            }
-            .buttonStyle(.borderedProminent)
-        }
-    }
-
-    private func insightsWorkspace(_ projection: OverviewProjection) -> some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 14) {
-                Label(L10n.text(.overviewSpaceDetails), systemImage: "chart.pie")
-                    .font(.headline)
-                diskCapacitySummary(projection)
-                Divider()
-                AnalyzedCategoryChart(categories: projection.categories)
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .padding(6)
-        }
-    }
-
-    @ViewBuilder
-    private func topActionRow(_ projection: OverviewProjection) -> some View {
-        if projection.coverage.isComplete {
-            quickLookActions()
-        } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 12) {
-                    quickLookActions()
-                        .frame(minWidth: 620, maxWidth: .infinity)
-                    coverageWarning(projection)
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    quickLookActions()
-                    coverageWarning(projection)
-                }
-            }
-        }
-    }
-
-    private func quickLookActions() -> some View {
-        GroupBox {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    Text(verbatim: L10n.text(.overviewQuickActions))
-                        .font(.headline)
-                        .padding(.trailing, 4)
-                    quickLookButtons()
-                }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(verbatim: L10n.text(.overviewQuickActions))
-                        .font(.headline)
-                    LazyVGrid(
-                        columns: [
-                            GridItem(.flexible(), spacing: 10),
-                            GridItem(.flexible(), spacing: 10)
-                        ],
-                        spacing: 10
-                    ) {
-                        quickLookButtons()
+                if !changes.increases.isEmpty {
+                    Text(L10n.text(.growth)).font(.caption).foregroundStyle(.secondary)
+                    ForEach(changes.increases) { entry in
+                        HStack {
+                            Text(entry.ownerName ?? entry.url.lastPathComponent).lineLimit(1)
+                            Spacer()
+                            Text("+" + ByteCount.string(entry.magnitudeBytes)).monospacedDigit()
+                        }
                     }
                 }
-            }
-            .padding(6)
-        }
-    }
-
-    @ViewBuilder
-    private func quickLookButtons() -> some View {
-        quickLookButton(
-            L10n.text(.overviewViewLargestItems),
-            icon: "arrow.down.to.line",
-            action: openStorage
-        )
-        quickLookButton(
-            L10n.text(.overviewViewRecentChanges),
-            icon: "clock.arrow.circlepath",
-            action: openRecentChanges
-        )
-        quickLookButton(
-            L10n.text(.overviewViewInstallers),
-            icon: "shippingbox.and.arrow.backward.fill",
-            action: openInstallers
-        )
-        quickLookButton(
-            L10n.text(.overviewViewApplications),
-            icon: "square.grid.2x2",
-            action: openApplications
-        )
-    }
-
-    private func quickLookButton(
-        _ title: String,
-        icon: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
-        }
-        .buttonStyle(.bordered)
-    }
-
-    private func recentChangesSummary(
-        _ changes: OverviewDashboardState.RecentStorageChanges
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label(
-                    L10n.text(.overviewRecentChangesSummary),
-                    systemImage: "clock.arrow.circlepath"
-                )
-                .font(.subheadline.weight(.semibold))
-                Spacer()
-                Button(L10n.text(.overviewViewRecentChanges), action: openRecentChanges)
-                    .buttonStyle(.borderless)
-            }
-
-            if changes.hasCoverageGap {
-                Label(L10n.text(.incomplete), systemImage: "exclamationmark.triangle")
             } else {
-            HStack(spacing: 0) {
-                recentChangeMetric(
-                    L10n.text(.overviewRecentAdded),
-                    value: changes.addedBytes,
-                    tint: .blue
-                )
-                recentChangeMetric(
-                    L10n.text(.overviewRecentGrown),
-                    value: changes.grownBytes,
-                    tint: .orange
-                )
-                recentChangeMetric(
-                    L10n.text(.overviewRecentReleased),
-                    value: changes.releasedBytes,
-                    tint: .green
-                )
+                Text(L10n.text(.storageChangesWaitingBaseline)).foregroundStyle(.secondary)
             }
-
-            }
-            HStack(spacing: 12) {
-                if changes.safeToCleanBytes > 0 {
-                    Label(
-                        L10n.recentSafeToClean(
-                            ByteCount.string(changes.safeToCleanBytes)
-                        ),
-                        systemImage: "shield.checkered"
-                    )
-                }
-                Spacer(minLength: 0)
-                if let delta = changes.availableCapacityDelta {
-                    Text(
-                        "\(L10n.text(.storageChangesDiskDelta)): "
-                            + signedByteString(delta)
-                    )
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
         }
+        .panel()
     }
 
-    private func recentChangeMetric(
-        _ title: String,
-        value: Int64,
-        tint: Color
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: title)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Text(ByteCount.string(value))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
-                .monospacedDigit()
+    private func recentChangeMetric(_ title: String, _ bytes: Int64, _ incomplete: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(incomplete && bytes == 0 ? "—" : ByteCount.string(bytes)).monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func recentCleanupSummary(
-        _ recentCleanup: OverviewDashboardState.RecentCleanup
-    ) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: recentCleanup.summary == .success ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .font(.title2)
-                .foregroundStyle(recentCleanup.summary == .success ? Color.green : .orange)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: L10n.text(.overviewRecentCleanup))
-                    .font(.headline)
-                Text("\(L10n.name(for: recentCleanup.summary)) · \(recentCleanup.completedAt, style: .relative)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    private func recentCleanupSummary(_ cleanup: OverviewDashboardState.RecentCleanup) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label(L10n.text(.overviewRecentCleanup), systemImage: "clock.badge.checkmark").font(.headline)
+                Spacer()
+                Button(L10n.text(.overviewViewHistory), action: openHistory).buttonStyle(.link)
             }
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 3) {
-                if let verified = recentCleanup.verifiedFreedBytes {
-                    Text(L10n.verifiedSpace(ByteCount.string(verified)))
-                        .font(.subheadline.weight(.semibold))
+            HStack {
+                Label(L10n.name(for: cleanup.summary), systemImage: cleanup.summary == .success
+                      ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(cleanup.summary == .success ? Color.green : .orange)
+                Spacer()
+                Text(cleanup.completedAt.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                Text(L10n.movedCount(cleanup.movedItemCount))
+                Spacer()
+                if let bytes = cleanup.verifiedFreedBytes {
+                    Text(L10n.verifiedSpace(ByteCount.string(bytes))).monospacedDigit()
                 }
-                Text(L10n.movedCount(recentCleanup.movedItemCount))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
-
-            Button(L10n.text(.overviewViewHistory), action: openHistory)
-                .buttonStyle(.bordered)
-        }
-    }
-
-    private func coverageWarning(_ projection: OverviewProjection) -> some View {
-        HStack(alignment: .center, spacing: 9) {
-            Image(systemName: "lock.trianglebadge.exclamationmark")
-                .foregroundStyle(.orange)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: L10n.text(.overviewLimitedCoverage))
-                    .font(.subheadline.weight(.semibold))
-                Text(L10n.inaccessibleFolderCount(projection.coverage.deniedPaths.count))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Button(
-                L10n.text(.settingsOpenDiskAccess),
-                action: openDiskAccessSettings
-            )
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .fixedSize(horizontal: true, vertical: false)
-        .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
-        .overlay {
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.orange.opacity(0.22), lineWidth: 1)
-        }
-        .help(L10n.text(.overviewLimitedCoverageDescription))
-    }
-
-    @ViewBuilder
-    private func diskCapacitySummary(_ projection: OverviewProjection) -> some View {
-        if projection.hasWholeDiskCapacity {
-            DiskCapacityChart(
-                usedBytes: projection.totalUsedBytes,
-                availableBytes: projection.availableBytes,
-                totalCapacityBytes: projection.totalCapacityBytes
-            )
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: L10n.text(.overviewDiskCapacityChart))
-                    .font(.headline)
-                Label(
-                    L10n.text(.overviewDiskCapacityUnavailableDescription),
-                    systemImage: "internaldrive"
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if let latestCleanup {
+                HStack {
+                    Text(L10n.text(.netChange))
+                    Spacer()
+                    Text(latestCleanup.capacityChangeLabel)
+                }
+                    .font(.callout).foregroundStyle(.secondary)
             }
         }
+        .panel()
     }
+}
 
-    private func usedFraction(_ projection: OverviewProjection) -> Double {
-        guard projection.totalCapacityBytes > 0 else { return 0 }
-        return min(
-            max(Double(projection.totalUsedBytes) / Double(projection.totalCapacityBytes), 0),
-            1
-        )
-    }
-
-    private func signedByteString(_ bytes: Int64) -> String {
-        if bytes == 0 { return ByteCount.string(0) }
-        return (bytes > 0 ? "+" : "−") + ByteCount.string(abs(bytes))
+private extension View {
+    func panel() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.separator.opacity(0.35)))
     }
 }
 

@@ -3,6 +3,28 @@ import SpacePilotCore
 
 enum L10n {
     struct Copy: Sendable {
+        static let canReview = Self(key: "ui.canReview", english: "Ready for review")
+        static let requiresQuit = Self(key: "ui.requiresQuit", english: "Requires quitting apps")
+        static let capacityOverlap = Self(key: "ui.capacityOverlap", english: "Analyzed sizes exceed used space and may overlap. The bar is scaled to fit. Labels show original sizes.")
+        static let cleanupOther = Self(key: "ui.cleanupOther", english: "Other related files")
+        static let cleanupFootprint = Self(key: "ui.cleanupFootprint", english: "Estimated size before moving to Trash")
+        static let usageBreakdown = Self(key: "ui.usageBreakdown", english: "Storage breakdown")
+        static let dataProtection = Self(key: "ui.dataProtection", english: "Sensitive data")
+        static let scanScope = Self(key: "ui.scanScope", english: "Scan coverage")
+        static let healthyThreshold = Self(key: "ui.healthyThreshold", english: "Alert below 20% free")
+        static let growth = Self(key: "ui.growth", english: "Largest increases")
+        static let agentStorage = Self(key: "ui.agentStorage", english: "Agent storage")
+        static let coverageDetails = Self(key: "ui.coverageDetails", english: "View inaccessible folders")
+        static let reviewCount = Self(key: "ui.reviewCount", english: "Review suggestions")
+        static let standaloneCLI = Self(key: "ui.standaloneCLI", english: "Standalone CLI tools")
+        static let notChecked = Self(key: "ui.notChecked", english: "Not checked yet")
+        static let cacheHint = Self(key: "ui.cacheHint", english: "Rebuilds when the app needs it")
+        static let allFiles = Self(key: "ui.allFiles", english: "Browsable files")
+        static let topSearch = Self(key: "ui.topSearch", english: "Search the top 100 items")
+        static let appFilesSearch = Self(key: "ui.appFilesSearch", english: "Search related files")
+        static let topFiles = Self(key: "ui.topFiles", english: "Largest items")
+        static let topApps = Self(key: "ui.topApps", english: "Largest apps")
+        static let lastScan = Self(key: "ui.lastScan", english: "Last scan")
         static let failedCount = Self(key: "ui.failedCount", english: "Failed")
         static let skippedCount = Self(key: "ui.skippedCount", english: "Skipped")
         static let reviewAvailable = Self(key: "ui.reviewAvailable", english: "Review available items only")
@@ -328,6 +350,28 @@ enum L10n {
         static let storageChangesCoverageGap = Self(key: "storage.changes.coverage-gap", english: "Some file-system events were unavailable. Totals for this period may be incomplete.")
     }
     static let allKeys: Set<String> = [
+        "ui.canReview",
+        "ui.requiresQuit",
+        "ui.capacityOverlap",
+        "ui.cleanupOther",
+        "ui.cleanupFootprint",
+        "ui.usageBreakdown",
+        "ui.dataProtection",
+        "ui.scanScope",
+        "ui.healthyThreshold",
+        "ui.growth",
+        "ui.agentStorage",
+        "ui.coverageDetails",
+        "ui.reviewCount",
+        "ui.standaloneCLI",
+        "ui.notChecked",
+        "ui.cacheHint",
+        "ui.allFiles",
+        "ui.topSearch",
+        "ui.appFilesSearch",
+        "ui.topFiles",
+        "ui.topApps",
+        "ui.lastScan",
         "ui.failedCount",
         "ui.skippedCount",
         "ui.reviewAvailable",

@@ -7,6 +7,7 @@ public struct AppSnapshotProjection: Sendable {
     public let applicationCaches: ApplicationCacheProjection
     public let storage: StorageProjection
     public let applications: ApplicationListProjection
+    public let largestApplications: [ApplicationProjection]
     public let developerAI: DeveloperAIProjection
     public let developerStorage: DeveloperStorageProjection
 
@@ -100,6 +101,10 @@ public struct AppSnapshotProjection: Sendable {
         self.applicationCaches = applicationCaches
         self.storage = storage
         self.applications = applications
+        largestApplications = Array(applications.applications.sorted {
+            if $0.totalAllocatedSize != $1.totalAllocatedSize { return $0.totalAllocatedSize > $1.totalAllocatedSize }
+            return $0.application.name < $1.application.name
+        }.prefix(5))
         self.developerAI = developerAI
         self.developerStorage = developerStorage
     }

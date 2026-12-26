@@ -30,6 +30,7 @@ public struct ApplicationCacheGroup: Identifiable, Sendable {
 
 public struct ApplicationCacheProjection: Sendable {
     public let groups: [ApplicationCacheGroup]
+    public let ownersByItem: [UUID: ApplicationCacheGroup]
     public let totalBytes: Int64
     public let safeBytes: Int64
     public let safeItemCount: Int
@@ -104,6 +105,11 @@ public struct ApplicationCacheProjection: Sendable {
             ))
         }
 
+        var owners: [UUID: ApplicationCacheGroup] = [:]
+        for group in builtGroups {
+            for item in group.items { owners[item.id] = group }
+        }
+        ownersByItem = owners
         groups = builtGroups.sorted {
             if $0.allocatedSize != $1.allocatedSize {
                 return $0.allocatedSize > $1.allocatedSize

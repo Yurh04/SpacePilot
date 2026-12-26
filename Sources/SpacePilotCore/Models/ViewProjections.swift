@@ -223,6 +223,7 @@ public struct StorageProjection: Sendable {
     public let usedBytes: Int64
     public let availableBytes: Int64
     public let analyzedBytes: Int64
+    public var analyzedExcessBytes: Int64 { max(0, analyzedBytes - usedBytes) }
     /// Used volume space that could not be mapped to readable indexed paths.
     /// This commonly includes macOS data, snapshots, purgeable storage, and
     /// folders that the current process cannot read.

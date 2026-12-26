@@ -35,6 +35,24 @@ final class AppModel {
     struct BlockedCacheReview {
         let message: String
         let available: [ScannedItem]
+        let blocked: [ScannedItem]
+
+        init(items: [ScannedItem], runningIDs: Set<UUID>, applicationNames: String) {
+            let groups = Dictionary(grouping: items) { item in
+                item.category == .cache && item.ownerID.map(runningIDs.contains) == true
+            }
+            blocked = groups[true] ?? []
+            available = groups[false] ?? []
+            func detail(_ items: [ScannedItem]) -> String {
+                let bytes = items.reduce(Int64(0)) { $0 + $1.allocatedSize }
+                return "\(L10n.itemCount(items.count)) · \(ByteCount.string(bytes))"
+            }
+            message = [
+                L10n.quitBeforeCacheCleanup(applicationNames),
+                "\(L10n.text(.requiresQuit))  \(detail(blocked))",
+                "\(L10n.text(.canReview))  \(detail(available))"
+            ].joined(separator: "\n")
+        }
     }
 
     var isScanning = false
@@ -451,13 +469,9 @@ final class AppModel {
     func prepareApplicationCacheCleanup(items: [ScannedItem]) {
         let running = runningCacheOwners(for: items)
         guard running.isEmpty else {
-            let available = items.filter { item in
-                guard item.category == .cache, let id = item.ownerID else { return true }
-                return !running.contains { $0.id == id }
-            }
             blockedCacheReview = BlockedCacheReview(
-                message: L10n.quitBeforeCacheCleanup(running.map(\.name).sorted().joined(separator: ", ")),
-                available: available
+                items: items, runningIDs: Set(running.map(\.id)),
+                applicationNames: running.map(\.name).sorted().joined(separator: ", ")
             )
             return
         }

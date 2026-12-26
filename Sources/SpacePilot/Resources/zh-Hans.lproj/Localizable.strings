@@ -480,3 +480,47 @@
 "ui.skippedCount" = "跳过";
 
 "ui.failedCount" = "失败";
+
+"ui.lastScan" = "上次扫描";
+
+"ui.topApps" = "应用占用排行";
+
+"ui.topFiles" = "最大项目";
+
+"ui.appFilesSearch" = "搜索关联文件";
+
+"ui.topSearch" = "搜索前 100 项";
+
+"ui.allFiles" = "可浏览文件";
+
+"ui.cacheHint" = "再次使用时由应用重新生成";
+
+"ui.notChecked" = "尚未检查";
+
+"ui.standaloneCLI" = "独立 CLI 工具";
+
+"ui.reviewCount" = "查看清理建议";
+
+"ui.coverageDetails" = "查看无法访问的文件夹";
+
+"ui.agentStorage" = "Agent 空间占用";
+
+"ui.growth" = "增长最多";
+
+"ui.healthyThreshold" = "剩余空间低于 20% 时提醒";
+
+"ui.scanScope" = "扫描覆盖范围";
+
+"ui.dataProtection" = "敏感数据";
+
+"ui.usageBreakdown" = "空间组成";
+
+"ui.cleanupFootprint" = "按移入废纸篓前的占用估算";
+
+"ui.cleanupOther" = "其他关联文件";
+
+"ui.capacityOverlap" = "已分析总量超过磁盘已用量，统计可能重叠。容量条已按比例缩放，图例保留原值。";
+
+"ui.requiresQuit" = "需退出应用";
+
+"ui.canReview" = "可继续检查";

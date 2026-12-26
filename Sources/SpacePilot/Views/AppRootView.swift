@@ -5,12 +5,27 @@ import SwiftUI
 struct AppRootView: View {
     @Bindable var model: AppModel
 
+    @State private var requestedApplication: UUID?
+
+    private var searchPrompt: String {
+        switch model.selection {
+        case .applications: L10n.text(.appFilesSearch)
+        case .storage where model.storageItemMode != .recent: L10n.text(.topSearch)
+        default: L10n.text(.searchCurrent)
+        }
+    }
+
     var body: some View {
         NavigationSplitView {
             SidebarView(model: model)
         } detail: {
             VStack(spacing: 0) {
-                detail.frame(maxWidth: .infinity, maxHeight: .infinity)
+                if model.selection == .overview || model.selection == .history {
+                    detail.frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    detail.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .searchable(text: $model.searchText, placement: .toolbar, prompt: searchPrompt)
+                }
                 if model.showsScanStatus || model.errorMessage != nil {
                     ScanStatusView(model: model)
                         .fixedSize(horizontal: false, vertical: true)
@@ -18,7 +33,10 @@ struct AppRootView: View {
             }
         }
         .tint(.blue)
-        .searchable(text: $model.searchText, placement: .toolbar, prompt: L10n.text(.searchCurrent))
+        .onChange(of: model.selection) { _, destination in
+            model.searchText = ""
+            if destination != .applications { requestedApplication = nil }
+        }
         .toolbar {
             ToolbarItemGroup {
                 if model.showsScanStatus {
@@ -63,8 +81,8 @@ struct AppRootView: View {
         switch model.selection ?? .overview {
         case .overview:
             OverviewView(
-                projection: model.projection?.overview,
-                hasSnapshot: model.latestSnapshot != nil,
+                snapshot: model.projection,
+                scannedAt: model.latestSnapshot?.completedAt,
                 latestCleanup: model.cleanupHistory.first,
                 changeHistory: model.storageChangeHistory,
                 startScan: { model.startScan(scope: .full) },
@@ -88,6 +106,10 @@ struct AppRootView: View {
                     model.selection = .storage
                 },
                 openApplications: { model.selection = .applications },
+                openApplication: { id in
+                    requestedApplication = id
+                    model.selection = .applications
+                },
                 openHistory: { model.selection = .history },
                 openDiskAccessSettings: {
                     model.openFullDiskAccessSettings()
@@ -119,12 +141,14 @@ struct AppRootView: View {
                 searchText: model.searchText,
                 mode: $model.storageItemMode,
                 categorySelection: $model.storageCategorySelection,
-                reviewCleanup: model.prepareCleanup
+                reviewCleanup: model.prepareApplicationCacheCleanup,
+                openApplications: { model.selection = .applications }
             )
         case .applications:
             ApplicationsView(
                 projection: model.projection?.applications,
                 hasSnapshot: model.latestSnapshot != nil,
+                requestedApplication: requestedApplication,
                 relatedFileSearchText: model.searchText,
                 analyzingApplicationID: model.analyzingApplicationID,
                 applicationAnalysisDates: model.applicationAnalysisDates,

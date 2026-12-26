@@ -1,6 +1,138 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ui.canReview": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Ready for review" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "可继续检查" } }
+      }
+    },
+    "ui.requiresQuit": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Requires quitting apps" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "需退出应用" } }
+      }
+    },
+    "ui.capacityOverlap": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Analyzed sizes exceed used space and may overlap. The bar is scaled to fit. Labels show original sizes." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已分析总量超过磁盘已用量，统计可能重叠。容量条已按比例缩放，图例保留原值。" } }
+      }
+    },
+    "ui.cleanupOther": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Other related files" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "其他关联文件" } }
+      }
+    },
+    "ui.cleanupFootprint": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Estimated size before moving to Trash" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "按移入废纸篓前的占用估算" } }
+      }
+    },
+    "ui.usageBreakdown": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Storage breakdown" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "空间组成" } }
+      }
+    },
+    "ui.dataProtection": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Sensitive data" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "敏感数据" } }
+      }
+    },
+    "ui.scanScope": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Scan coverage" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "扫描覆盖范围" } }
+      }
+    },
+    "ui.healthyThreshold": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Alert below 20% free" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "剩余空间低于 20% 时提醒" } }
+      }
+    },
+    "ui.growth": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Largest increases" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "增长最多" } }
+      }
+    },
+    "ui.agentStorage": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Agent storage" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "Agent 空间占用" } }
+      }
+    },
+    "ui.coverageDetails": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "View inaccessible folders" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "查看无法访问的文件夹" } }
+      }
+    },
+    "ui.reviewCount": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Review suggestions" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "查看清理建议" } }
+      }
+    },
+    "ui.standaloneCLI": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Standalone CLI tools" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "独立 CLI 工具" } }
+      }
+    },
+    "ui.notChecked": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Not checked yet" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "尚未检查" } }
+      }
+    },
+    "ui.cacheHint": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Rebuilds when the app needs it" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "再次使用时由应用重新生成" } }
+      }
+    },
+    "ui.allFiles": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Browsable files" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "可浏览文件" } }
+      }
+    },
+    "ui.topSearch": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Search the top 100 items" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "搜索前 100 项" } }
+      }
+    },
+    "ui.appFilesSearch": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Search related files" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "搜索关联文件" } }
+      }
+    },
+    "ui.topFiles": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Largest items" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "最大项目" } }
+      }
+    },
+    "ui.topApps": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Largest apps" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "应用占用排行" } }
+      }
+    },
+    "ui.lastScan": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Last scan" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "上次扫描" } }
+      }
+    },
     "ui.failedCount": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Failed" } },

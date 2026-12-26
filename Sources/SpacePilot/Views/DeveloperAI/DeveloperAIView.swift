@@ -406,7 +406,10 @@ struct DeveloperAIView: View {
             isCheckingUpdates: model.isCheckingAIUpdates,
             updateError: model.aiUpdateError,
             onCheckUpdates: model.checkAIUpdatesNow,
-            onCancelUpdateCheck: model.cancelAIUpdateCheck
+            onCancelUpdateCheck: model.cancelAIUpdateCheck,
+            measuredBytes: model.aiAgentStorage.mapValues { snapshot in
+                snapshot.items.reduce(Int64(0)) { $0 + $1.allocatedSize }
+            }
         )
     }
 

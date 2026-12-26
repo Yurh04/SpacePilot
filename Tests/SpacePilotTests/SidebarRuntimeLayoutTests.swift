@@ -390,7 +390,7 @@ final class SidebarRuntimeLayoutTests: XCTestCase {
         for width in [1200, 806] {
             window.setContentSize(NSSize(width: width, height: 700))
             model.errorMessage = width == 806 ? "Test warning" : nil
-            for _ in 0..<4 {
+            for _ in 0..<20 {
                 for mode in [StorageItemMode.recent, .old, .largest] {
                     model.storageItemMode = mode
                     try await Task.sleep(for: .milliseconds(15))

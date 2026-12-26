@@ -48,8 +48,11 @@ flowchart LR
 - `StorageProjection.categories` 只包含能映射到具体 `ScannedItem` 的真实分类，用于分类筛选和项目表格。
 - `StorageProjection.applicationBundleBytes` 单独统计应用本体，容量条将其与可浏览分类分开显示。两者之和是本地已分析空间。
 - `unattributedBytes = max(0, usedBytes - analyzedBytes)`，表示未映射到可读索引路径的占用，可能包含 macOS 数据、快照、可清除空间和权限不可达目录。它不是一个可浏览、可清理的虚构分类。
+- 分类合计超过已用容量时，`analyzedExcessBytes` 保存超出量。概览和储存空间共用容量条，按已用容量缩放，并保留原始分类数值和可能重叠的提示。
 
 ## 最近空间变化
+
+- 概览按历史生成七天摘要。储存空间仅在“最近变化”模式下按历史、时间范围、类型、类别、搜索文本和安全筛选生成变化投影。两者在后台计算，任务被取消后丢弃过期结果。
 
 - `storage_change_states` 保存最近已知的文件元数据基线，不保存文件内容。
 - `storage_change_events` 保存最多 31 天的变化记录；10 分钟内同一路径、同一类型的变化会合并。

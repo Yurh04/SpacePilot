@@ -51,6 +51,7 @@ struct ApplicationAssociationGroup: Identifiable {
 struct ApplicationsView: View {
     let projection: ApplicationListProjection?
     let hasSnapshot: Bool
+    var requestedApplication: UUID? = nil
     let relatedFileSearchText: String
     let analyzingApplicationID: UUID?
     let applicationAnalysisDates: [UUID: Date]
@@ -101,7 +102,7 @@ struct ApplicationsView: View {
             .navigationTitle(L10n.applications())
             .onChange(of: applications.map(\.id), initial: true) { _, applicationIDs in
                 if !applicationIDs.contains(where: { $0 == selectedApplicationID }) {
-                    selectedApplicationID = applicationIDs.first
+                    selectedApplicationID = requestedApplication.flatMap { applicationIDs.contains($0) ? $0 : nil } ?? applicationIDs.first
                 }
             }
             .onChange(of: selectedApplicationID, initial: true) {
@@ -269,6 +270,8 @@ private struct ApplicationListRow: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
         }
         .padding(.vertical, 4)
     }
@@ -283,11 +286,16 @@ private struct ApplicationDetail: View {
     let reset: () -> Void
     @State private var collapsedCategories: Set<ItemCategory> = []
     @State private var selectedAssociationID: UUID?
+    @State private var includeOther = false
 
     private var application: ApplicationRecord { projection.application }
     private var visibleAssociations: [ApplicationAssociationProjection] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return projection.associations }
+        guard !query.isEmpty else {
+            return includeOther ? projection.associations : projection.associations.filter {
+                $0.association.confidence == .high
+            }
+        }
         return projection.associations.filter { pair in
             pair.item.url.path.localizedCaseInsensitiveContains(query)
                 || pair.item.explanation.localizedCaseInsensitiveContains(query)
@@ -325,41 +333,48 @@ private struct ApplicationDetail: View {
                             .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.trailing, 46)
                 }
                 .onDoubleClickRevealInFinder(application.url)
                 .interactiveHover(cornerRadius: 8)
 
-                HStack(spacing: 8) {
-                    Spacer()
+            }
+            .overlay(alignment: .trailing) {
+                Menu {
                     Button(L10n.text(.applicationReset), action: reset)
                     Button(L10n.text(.applicationUninstall), action: uninstall)
-                        .buttonStyle(.borderedProminent)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
                 }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .accessibilityLabel(L10n.text(.application))
             }
-            .padding(20)
+            .padding(16)
 
             Divider()
 
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    metricViews(minimumWidth: 110)
-                }
-
-                VStack(spacing: 8) {
+                HStack(spacing: 10) { metricViews(minimumWidth: 112) }
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
                     metricViews()
                 }
             }
-            .padding(16)
+            .padding(14)
 
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.text(.items))
+                    Text(L10n.text(.applicationRelated))
                         .font(.headline)
                     Text(verbatim: L10n.text(.applicationOnlyHighConfidence))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                if searchText.isEmpty && projection.associations.contains(where: { $0.association.confidence != .high }) {
+                    Toggle(L10n.text(.cleanupOther), isOn: $includeOther)
+                        .toggleStyle(.checkbox).controlSize(.small)
+                }
                 analysisStatus
                 if !searchText.isEmpty {
                     Text(visibleAssociations.count.formatted())
@@ -459,11 +474,12 @@ private struct ApplicationDetail: View {
     @ViewBuilder
     private func metricViews(minimumWidth: CGFloat? = nil) -> some View {
         ApplicationMetric(
-            title: L10n.text(.applicationTotalSpace),
-            value: ByteCount.string(projection.totalSize),
-            systemImage: "sum"
+            title: L10n.text(.applicationDiskUsage),
+            value: ByteCount.string(projection.totalAllocatedSize),
+            systemImage: "internaldrive"
         )
         .frame(minWidth: minimumWidth)
+        .help("\(L10n.text(.applicationTotalSpace)) · \(ByteCount.string(projection.totalSize))")
         ApplicationMetric(
             title: L10n.text(.applicationBundleSize),
             value: application.logicalSize.map { ByteCount.string($0) } ?? "—",
@@ -471,15 +487,20 @@ private struct ApplicationDetail: View {
         )
         .frame(minWidth: minimumWidth)
         ApplicationMetric(
-            title: L10n.text(.applicationDiskUsage),
-            value: ByteCount.string(projection.totalAllocatedSize),
-            systemImage: "internaldrive"
+            title: L10n.text(.overviewSafeRecommendations),
+            value: ByteCount.string(projection.associations.filter {
+                $0.item.risk == .safe && $0.association.risk == .safe
+                    && $0.association.ownership == .owned && $0.association.confidence == .high
+            }.reduce(0) { $0 + $1.item.allocatedSize }),
+            systemImage: "sparkles"
         )
         .frame(minWidth: minimumWidth)
         ApplicationMetric(
-            title: L10n.text(.applicationRelated),
-            value: projection.associations.count.formatted(),
-            systemImage: "link"
+            title: L10n.text(.dataProtection),
+            value: ByteCount.string(projection.associations.filter {
+                max($0.item.risk, $0.association.risk) == .sensitive
+            }.reduce(0) { $0 + $1.item.allocatedSize }),
+            systemImage: "lock.shield"
         )
         .frame(minWidth: minimumWidth)
     }

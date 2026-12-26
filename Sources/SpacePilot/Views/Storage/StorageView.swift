@@ -12,6 +12,23 @@ struct StorageView: View {
     @Binding var mode: StorageItemMode
     @Binding var categorySelection: StorageCategorySelection
     let reviewCleanup: ([ScannedItem]) -> Void
+    var openApplications: (() -> Void)? = nil
+
+    private struct ChangeRequest: Equatable, Sendable {
+        let history: StorageChangeHistory
+        let timeRange: StorageChangeTimeRange
+        let kindFilter: StorageChangeKindFilter
+        let category: ItemCategory?
+        let searchText: String
+        let safeOnly: Bool
+
+        func project() -> StorageChangeProjection {
+            StorageChangeProjection(history: history, timeRange: timeRange, kindFilter: kindFilter,
+                                    category: category, searchText: searchText, safeOnly: safeOnly)
+        }
+    }
+
+    @State private var loadedChanges: (request: ChangeRequest, result: StorageChangeProjection)?
     @State private var selectedItemIDs: Set<UUID> = []
     @State private var selectedChangeIDs: Set<UUID> = []
     @State private var changeTimeRange: StorageChangeTimeRange = .week
@@ -27,7 +44,7 @@ struct StorageView: View {
     var body: some View {
         if let projection {
             VStack(spacing: 0) {
-                StorageCapacityHeader(projection: projection)
+                StorageCapacityHeader(projection: projection, openApplications: openApplications)
 
                 Divider()
 
@@ -68,7 +85,7 @@ struct StorageView: View {
         List(selection: $categorySelection) {
             Section(L10n.text(.storageAnalyzedCategories)) {
                 StorageCategoryRow(
-                    title: L10n.text(.storageAllAnalyzed),
+                    title: L10n.text(.allFiles),
                     itemCount: projection.categories.reduce(0) { $0 + $1.itemCount },
                     allocatedSize: projection.analyzedBytes - projection.applicationBundleBytes,
                     symbol: "chart.pie.fill",
@@ -105,15 +122,16 @@ struct StorageView: View {
         let safeSelectedItems = visibleItems.filter {
             selectedItemIDs.contains($0.id) && $0.risk == .safe
         }
-        let changes = StorageChangeProjection(
-            history: mode == .recent ? changeHistory : StorageChangeHistory(),
+        let request = mode == .recent ? ChangeRequest(
+            history: changeHistory,
             timeRange: changeTimeRange,
             kindFilter: changeKindFilter,
             category: selectedCategory,
             searchText: searchText,
             safeOnly: changeSafetyFilter == .safe
-        )
-        let visibleChanges = changes.entries.sorted(using: changeSortOrder)
+        ) : nil
+        let changes = loadedChanges?.request == request ? loadedChanges?.result : nil
+        let visibleChanges = changes?.entries.sorted(using: changeSortOrder) ?? []
         let visibleItemCount =
             mode == .recent
             ? visibleChanges.count
@@ -140,10 +158,28 @@ struct StorageView: View {
             Divider()
 
             if mode == .recent {
-                recentChangesContent(changes, visibleChanges: visibleChanges)
+                if let changes {
+                    recentChangesContent(changes, visibleChanges: visibleChanges)
+                } else {
+                    ProgressView(L10n.preparingSummary())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             } else {
                 scannedItemsContent(visibleItems)
             }
+        }
+        .task(id: request) {
+            guard let request else {
+                loadedChanges = nil
+                return
+            }
+            if !request.searchText.isEmpty {
+                try? await Task.sleep(for: .milliseconds(120))
+            }
+            guard !Task.isCancelled else { return }
+            let result = await Task.detached(priority: .userInitiated) { request.project() }.value
+            guard !Task.isCancelled else { return }
+            loadedChanges = (request, result)
         }
     }
 
@@ -354,15 +390,23 @@ struct StorageView: View {
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         // Keep exactly one native segmented control mounted as content changes.
-        let layout = compact
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            workspaceTitle(visibleItemCount: visibleItemCount)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 8) {
+            if compact {
+                HStack {
+                    workspaceTitle(visibleItemCount: visibleItemCount)
+                    Spacer(minLength: 0)
+                    trailing().frame(width: Self.workspaceActionSlotWidth, alignment: .trailing)
+                }
+            }
             HStack(spacing: 8) {
+                if !compact {
+                    workspaceTitle(visibleItemCount: visibleItemCount)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 modePicker
-                trailing().frame(width: Self.workspaceActionSlotWidth, alignment: .trailing)
+                if !compact {
+                    trailing().frame(width: Self.workspaceActionSlotWidth, alignment: .trailing)
+                }
             }
         }
     }
@@ -525,7 +569,7 @@ struct StorageView: View {
 
     private var categoryTitle: String {
         selectedCategory.map { L10n.name(for: $0) }
-            ?? L10n.text(.storageAllAnalyzed)
+            ?? L10n.text(.allFiles)
     }
 
     private func filteredItems(in projection: StorageProjection) -> [ScannedItem] {

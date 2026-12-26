@@ -21,7 +21,8 @@ final class InteractiveHoverCoverageTests: XCTestCase {
             "Overview/OverviewView.swift", "Settings/SettingsView.swift",
             "Shared/CleanupConfirmationView.swift", "Shared/FinderReveal.swift",
             "Shared/InspectorDetailView.swift", "Shared/NativeTableDoubleClick.swift",
-            "Shared/ScanStatusView.swift", "Shared/StorageItemRow.swift", "Storage/StorageView.swift"
+            "Shared/ScanStatusView.swift", "Shared/StorageItemRow.swift",
+            "Storage/StorageCapacityOverview.swift", "Storage/StorageView.swift"
         ]
         let views = repositoryRoot.appending(path: "Sources/SpacePilot/Views")
         let files = try XCTUnwrap(
@@ -46,7 +47,7 @@ final class InteractiveHoverCoverageTests: XCTestCase {
         let overview = try source("Overview/OverviewView.swift")
         XCTAssertTrue(overview.contains("HStack(spacing: 0)"))
         XCTAssertEqual(occurrences(of: "recentChangeMetric(", in: overview), 4)
-        XCTAssertTrue(overview.contains("ViewThatFits(in: .horizontal)"))
+        XCTAssertTrue(overview.contains("AnyLayout(HStackLayout"))
     }
 
     func testCustomDoubleClickSurfacesShowHoverOnlyWhenRevealIsAvailable() throws {

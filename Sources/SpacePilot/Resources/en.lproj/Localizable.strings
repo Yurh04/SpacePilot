@@ -480,3 +480,47 @@
 "ui.skippedCount" = "Skipped";
 
 "ui.failedCount" = "Failed";
+
+"ui.lastScan" = "Last scan";
+
+"ui.topApps" = "Largest apps";
+
+"ui.topFiles" = "Largest items";
+
+"ui.appFilesSearch" = "Search related files";
+
+"ui.topSearch" = "Search the top 100 items";
+
+"ui.allFiles" = "Browsable files";
+
+"ui.cacheHint" = "Rebuilds when the app needs it";
+
+"ui.notChecked" = "Not checked yet";
+
+"ui.standaloneCLI" = "Standalone CLI tools";
+
+"ui.reviewCount" = "Review suggestions";
+
+"ui.coverageDetails" = "View inaccessible folders";
+
+"ui.agentStorage" = "Agent storage";
+
+"ui.growth" = "Largest increases";
+
+"ui.healthyThreshold" = "Alert below 20% free";
+
+"ui.scanScope" = "Scan coverage";
+
+"ui.dataProtection" = "Sensitive data";
+
+"ui.usageBreakdown" = "Storage breakdown";
+
+"ui.cleanupFootprint" = "Estimated size before moving to Trash";
+
+"ui.cleanupOther" = "Other related files";
+
+"ui.capacityOverlap" = "Analyzed sizes exceed used space and may overlap. The bar is scaled to fit. Labels show original sizes.";
+
+"ui.requiresQuit" = "Requires quitting apps";
+
+"ui.canReview" = "Ready for review";

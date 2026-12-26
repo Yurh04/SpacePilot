@@ -3,82 +3,78 @@ import SwiftUI
 
 struct StorageCapacityHeader: View {
     let projection: StorageProjection
+    var dashboard = false
+    var openApplications: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) {
-                    diskTitle
-                    Spacer()
-                    usageSummary
-                }
+            if !dashboard {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline) {
+                        diskTitle
+                        Spacer()
+                        usageSummary
+                    }
 
-                VStack(alignment: .leading, spacing: 3) {
-                    diskTitle
-                    usageSummary
+                    VStack(alignment: .leading, spacing: 3) {
+                        diskTitle
+                        usageSummary
+                    }
                 }
             }
-
             StorageSegmentedCapacityBar(segments: barSegments)
                 .frame(height: 18)
                 .accessibilityLabel(L10n.text(.storageUsed))
                 .accessibilityValue(usageSummaryText)
 
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 145), spacing: 12)],
+                columns: [GridItem(.adaptive(minimum: 192), spacing: 12)],
                 alignment: .leading,
                 spacing: 7
             ) {
-                ForEach(legendEntries) { entry in
-                    StorageLegendEntryView(entry: entry)
+                ForEach(legendEntries.filter { !dashboard || $0.id != "available" }) { entry in
+                    if entry.id == "app-bundles", let openApplications {
+                        Button(action: openApplications) {
+                            StorageLegendEntryView(entry: entry)
+                                .foregroundStyle(.tint)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.link)
+                    } else {
+                        StorageLegendEntryView(entry: entry)
+                    }
                 }
             }
 
-            Divider()
+            if projection.analyzedExcessBytes > 0 {
+                Label(L10n.text(.capacityOverlap), systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange).font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 24) {
-                    metric(
-                        L10n.text(.overviewAnalyzedLocally),
-                        bytes: projection.analyzedBytes,
-                        symbol: "checkmark.circle"
-                    )
-                    metric(
-                        L10n.text(.storageUnattributed),
-                        bytes: projection.unattributedBytes,
-                        symbol: "questionmark.folder"
-                    )
-                    metric(
-                        L10n.text(.storageAvailable),
-                        bytes: projection.availableBytes,
-                        symbol: "internaldrive"
-                    )
+            if dashboard {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        usageSummary
+                        Spacer()
+                        analyzedLabel
+                    }
+                    VStack(alignment: .leading) {
+                        usageSummary
+                        analyzedLabel
+                    }
                 }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    metric(
-                        L10n.text(.overviewAnalyzedLocally),
-                        bytes: projection.analyzedBytes,
-                        symbol: "checkmark.circle"
-                    )
-                    metric(
-                        L10n.text(.storageUnattributed),
-                        bytes: projection.unattributedBytes,
-                        symbol: "questionmark.folder"
-                    )
-                    metric(
-                        L10n.text(.storageAvailable),
-                        bytes: projection.availableBytes,
-                        symbol: "internaldrive"
-                    )
-                }
+                .font(.callout)
+            } else {
+                analyzedLabel.font(.caption)
             }
         }
-        .padding(14)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 14)
+        .padding(dashboard ? 0 : 16)
+    }
+
+    private var analyzedLabel: some View {
+        Text("\(L10n.text(.overviewAnalyzedLocally))  \(ByteCount.string(projection.analyzedBytes))")
+            .foregroundStyle(.secondary)
     }
 
     private var diskTitle: some View {
@@ -182,23 +178,6 @@ struct StorageCapacityHeader: View {
         return entries
     }
 
-    private func metric(_ title: String, bytes: Int64, symbol: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .foregroundStyle(.secondary)
-                .frame(width: 18)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Text(ByteCount.string(bytes))
-                    .font(.headline)
-                    .monospacedDigit()
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
 }
 
 enum StorageCategoryAppearance {
@@ -277,15 +256,19 @@ private struct StorageLegendEntryView: View {
                 .fill(entry.color)
                 .frame(width: 8, height: 8)
             Text(entry.title)
-                .font(.caption)
-                .lineLimit(1)
+                .font(.callout)
+                .lineLimit(2)
             Spacer(minLength: 4)
             Text(ByteCount.string(entry.bytes))
-                .font(.caption)
+                .font(.callout)
+                .fixedSize()
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .lineLimit(1)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: entry.title))
+        .accessibilityValue(Text(verbatim: ByteCount.string(entry.bytes)))
     }
 }
 
