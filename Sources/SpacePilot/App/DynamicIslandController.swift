@@ -49,7 +49,7 @@ final class DynamicIslandController: NSObject {
     }
 
     func registerMainWindow(_ window: NSWindow) {
-        guard window !== panel else { return }
+        guard window !== panel, window !== mainWindow else { return }
         mainWindow = window
         window.identifier = NSUserInterfaceItemIdentifier("SpacePilot.mainWindow")
         apply(.current)
@@ -65,11 +65,32 @@ final class DynamicIslandController: NSObject {
         case .window:
             panel?.orderOut(nil)
             mainWindow?.makeKeyAndOrderFront(nil)
+            // SwiftUI finishes restoring the saved frame after window registration.
+            DispatchQueue.main.async { [weak mainWindow] in
+                guard let window = mainWindow, window.isVisible, !window.isMiniaturized,
+                      !window.inLiveResize, !window.styleMask.contains(.fullScreen),
+                      let screen = window.screen ?? NSScreen.main else { return }
+                let frame = Self.restoredFrame(window.frame, visibleFrame: screen.visibleFrame)
+                if frame != window.frame {
+                    window.setFrame(frame, display: true, animate: false)
+                }
+            }
             NSApp.activate(ignoringOtherApps: true)
         case .dynamicIsland:
             mainWindow?.orderOut(nil)
             showPanel(model: model)
         }
+    }
+
+    static func restoredFrame(_ frame: NSRect, visibleFrame bounds: NSRect) -> NSRect {
+        guard !bounds.isEmpty, !frame.isEmpty, !bounds.contains(frame) else { return frame }
+        let width = min(frame.width, bounds.width)
+        let height = min(frame.height, bounds.height)
+        return NSRect(
+            x: min(max(frame.minX, bounds.minX), bounds.maxX - width),
+            y: min(max(frame.minY, bounds.minY), bounds.maxY - height),
+            width: width, height: height
+        )
     }
 
     private func showPanel(model: AppModel) {

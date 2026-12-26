@@ -42,6 +42,18 @@ final class PresentationModeTests: XCTestCase {
         XCTAssertTrue(settings.contains("AppPresentationMode.select(mode)"))
     }
 
+    func testRestoredWindowFitsVisibleScreenWithoutMovingValidFrames() {
+        let screen = NSRect(x: 0, y: 20, width: 1470, height: 923)
+        let shifted = screen.offsetBy(dx: 220, dy: 0)
+        XCTAssertEqual(DynamicIslandController.restoredFrame(shifted, visibleFrame: screen), screen)
+        let small = NSRect(x: 32, y: 110, width: 806, height: 666)
+        XCTAssertEqual(DynamicIslandController.restoredFrame(small, visibleFrame: screen), small)
+        let external = NSRect(x: -1280, y: 50, width: 1280, height: 800)
+        XCTAssertEqual(DynamicIslandController.restoredFrame(screen, visibleFrame: external), external)
+        let left = small.offsetBy(dx: -1100, dy: 0)
+        XCTAssertEqual(DynamicIslandController.restoredFrame(left, visibleFrame: external), left)
+    }
+
     func testControllerSwitchesBetweenMainWindowAndDynamicIslandPanel() throws {
         _ = NSApplication.shared
         let model = AppModel(
