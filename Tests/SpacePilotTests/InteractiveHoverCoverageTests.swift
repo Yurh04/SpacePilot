@@ -102,7 +102,7 @@ final class InteractiveHoverCoverageTests: XCTestCase {
         let source = try source("Cleanup/ApplicationCacheView.swift")
         XCTAssertEqual(occurrences(of: ".nativeTableHoverHighlight", in: source), 1)
         XCTAssertTrue(source.contains("rows.indices.contains($0)"))
-        XCTAssertTrue(source.contains(".onDoubleClickRevealInFinder(row.items[0].url)"))
+        XCTAssertTrue(source.contains(".onDoubleClickRevealInFinder(row.item.url)"))
     }
 
     func testApplicationPlainSearchClearButtonHasControlHover() throws {

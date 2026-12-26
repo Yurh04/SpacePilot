@@ -30,7 +30,8 @@ public struct ApplicationCacheGroup: Identifiable, Sendable {
 
 public struct ApplicationCacheProjection: Sendable {
     public let groups: [ApplicationCacheGroup]
-    public let ownersByItem: [UUID: ApplicationCacheGroup]
+    /// For presentation and running-app checks only. A display owner never grants a cleanup policy.
+    public let ownersByItem: [UUID: ApplicationRecord]
     public let totalBytes: Int64
     public let safeBytes: Int64
     public let safeItemCount: Int
@@ -49,6 +50,21 @@ public struct ApplicationCacheProjection: Sendable {
         let applicationsByID = Dictionary(
             uniqueKeysWithValues: snapshot.applications.map { ($0.id, $0) }
         )
+        // Application inventory refreshes can replace UUIDs while retaining cache rows.
+        // A bundle identifier is only a display fallback when it is unambiguous.
+        let byBundle = Dictionary(grouping: snapshot.applications, by: \.bundleIdentifier)
+        var associatedOwners: [UUID: ApplicationRecord] = [:]
+        var ambiguous = Set<UUID>()
+        for app in snapshot.applications {
+            for association in app.associations where association.ownership == .owned && association.confidence == .high {
+                try checkCancellation()
+                if let existing = associatedOwners[association.itemID], existing.id != app.id {
+                    ambiguous.insert(association.itemID)
+                }
+                associatedOwners[association.itemID] = app
+            }
+        }
+        var owners: [UUID: ApplicationRecord] = [:]
         var itemsByGroup: [String: [ScannedItem]] = [:]
         var applicationsByGroup: [String: ApplicationRecord] = [:]
         var checkpoint = ProjectionCancellationCheckpoint(
@@ -59,12 +75,24 @@ public struct ApplicationCacheProjection: Sendable {
         var safeTotal: Int64 = 0
         var safeCount = 0
         var checkCount = 0
-        for item in snapshot.items
-        where item.category == .cache
-            && item.cleanupPolicyScope == .applicationCache {
+        for item in snapshot.items where item.category == .cache {
             try checkpoint.checkPeriodically()
             guard item.risk == .safe || item.risk == .rebuildable else { continue }
-            let application = item.ownerID.flatMap { applicationsByID[$0] }
+            guard item.cleanupPolicyScope == .applicationCache else {
+                // Deep app analysis may supply a cache without the dedicated cache policy.
+                // Keep it out of the specialized cache list, even with a verified owner.
+                if !ambiguous.contains(item.id), let app = associatedOwners[item.id] {
+                    owners[item.id] = app
+                }
+                continue
+            }
+            let identifier = item.cleanupOwnerIdentifier
+            var application = item.ownerID.flatMap { applicationsByID[$0] }
+            if let identifier, !identifier.isEmpty, application?.bundleIdentifier != identifier {
+                let matches = byBundle[identifier] ?? []
+                application = matches.count == 1 ? matches.first : nil
+            }
+            owners[item.id] = application
             let key = application.map { "application:\($0.id.uuidString)" }
                 ?? "bundle:\(item.cleanupOwnerIdentifier ?? item.url.path)"
             itemsByGroup[key, default: []].append(item)
@@ -105,10 +133,6 @@ public struct ApplicationCacheProjection: Sendable {
             ))
         }
 
-        var owners: [UUID: ApplicationCacheGroup] = [:]
-        for group in builtGroups {
-            for item in group.items { owners[item.id] = group }
-        }
         ownersByItem = owners
         groups = builtGroups.sorted {
             if $0.allocatedSize != $1.allocatedSize {

@@ -59,6 +59,7 @@ struct CleanupHistoryView: View {
                                             .monospacedDigit()
                                     }
                                     Text(verbatim: L10n.name(for: outcome.status))
+                                        .foregroundStyle(outcome.status == .failed ? Color.red : .secondary)
                                 }
                             }
                             .onDoubleClickRevealInFinder(revealURL)
@@ -70,27 +71,31 @@ struct CleanupHistoryView: View {
                         }
                     }
                 } label: {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(verbatim: L10n.name(for: transaction.summary))
-                                .fontWeight(.medium)
-                            Text(verbatim: "\(L10n.text(.skippedCount)) \(transaction.skippedCount) · \(L10n.text(.failedCount)) \(transaction.failedCount)")
-                                .font(.caption)
+                    HStack(spacing: 16) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            CleanupStatusLabel(summary: transaction.summary)
                             Text(transaction.completedAt.formatted(date: .abbreviated, time: .shortened))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(.secondary)
                         }
-                        Spacer()
-                        VStack(alignment: .trailing) {
+                        .frame(minWidth: 145, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: L10n.movedCount(transaction.outcomes.filter { $0.status == .movedToTrash }.count))
-                            Text(verbatim: "\(L10n.text(.netChange))  \(transaction.capacityChangeLabel)")
-                                .font(.caption)
+                            if transaction.skippedCount + transaction.failedCount > 0 {
+                                Text(verbatim: "\(L10n.text(.skippedCount)) \(transaction.skippedCount) · \(L10n.text(.failedCount)) \(transaction.failedCount)")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        VStack(alignment: .trailing, spacing: 5) {
                             if let bytes = transaction.verifiedFreedBytes {
                                 Text(verbatim: L10n.verifiedSpace(ByteCount.string(bytes)))
                             }
+                            Text(verbatim: "\(L10n.text(.netChange))  \(transaction.capacityChangeLabel)")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
-                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                     }
+                    .padding(.vertical, 7)
                 }
             }
             .nativeTableHoverHighlight { row in
@@ -111,6 +116,24 @@ struct CleanupHistoryView: View {
                 }
             }
         )
+    }
+}
+
+struct CleanupStatusLabel: View {
+    let summary: CleanupSummary
+
+    var body: some View {
+        Label(L10n.name(for: summary), systemImage: symbol)
+            .fontWeight(.medium)
+            .foregroundStyle(summary == .success ? Color.green : summary == .failed ? .red : .orange)
+    }
+
+    private var symbol: String {
+        switch summary {
+        case .success: "checkmark.circle.fill"
+        case .partialFailure: "exclamationmark.triangle.fill"
+        case .failed: "xmark.circle.fill"
+        }
     }
 }
 

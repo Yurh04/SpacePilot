@@ -1,6 +1,12 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ui.standaloneHint": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Commands included with an AI agent are listed under that agent." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "AI Agent 自带的命令行工具请在对应 Agent 中查看。" } }
+      }
+    },
     "ui.canReview": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Ready for review" } },
@@ -279,8 +285,8 @@
     },
     "cache.summary": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%lld apps · %@ reclaimable" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "%lld 个应用 · %@ 可释放" } }
+        "en": { "stringUnit": { "state": "translated", "value": "%lld apps · %@ of cache" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "%lld 个应用 · 缓存占用 %@" } }
       }
     },
     "cache.title": {
@@ -616,13 +622,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No CLI tools found"
+            "value": "No standalone CLI tools found"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未找到命令行工具"
+            "value": "未找到独立 CLI 工具"
           }
         }
       }

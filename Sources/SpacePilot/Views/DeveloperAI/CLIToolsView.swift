@@ -43,7 +43,7 @@ struct CLIToolsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            AIWorkspaceHeader(title: L10n.text(.aiSectionCLI), systemImage: "terminal", count: clis.count)
+            AIWorkspaceHeader(title: L10n.text(.standaloneCLI), systemImage: "terminal", count: clis.count)
             Divider()
             content
         }
@@ -52,52 +52,56 @@ struct CLIToolsView: View {
     private var content: some View {
         GeometryReader { geometry in
             let layout = PluginTableLayoutMode(availableWidth: geometry.size.width)
-            if clis.isEmpty {
-                // No CLI tools discovered. Prefer honest progress/error state
-                // over implying nothing is installed.
-                if isDiscovering {
-                    ContentUnavailableView {
-                        Label(L10n.text(.aiOverviewDiscovering), systemImage: "terminal")
-                    }
-                } else if let discoveryError {
-                    ContentUnavailableView {
-                        Label(L10n.text(.aiOverviewDiscoveryIssue), systemImage: "exclamationmark.triangle")
-                    } description: {
-                        Text(discoveryError)
-                    }
-                } else {
-                    ContentUnavailableView(
-                        L10n.text(.aiCLIEmpty),
-                        systemImage: "terminal"
-                    )
-                }
-            } else if filteredCLIs.isEmpty {
-                // Source has tools, but the current query matched none.
-                ContentUnavailableView(
-                    L10n.text(.aiStateNoResults),
-                    systemImage: "magnifyingglass"
-                )
-            } else {
-                // Existing tools are shown even while a refresh runs or the last
-                // refresh failed; a lightweight banner conveys status without
-                // hiding the table.
-                VStack(spacing: 0) {
-                    AIUpdateActionBar(
-                        plan: selectionPlan,
-                        isChecking: isCheckingUpdates,
-                        onCheckSelected: { onCheckSelectedUpdates(Set(selectionPlan.selected.map(\.key))) },
-                        onUpdateSelected: { onUpdateSelected(Set(selectionPlan.selected.map(\.key))) },
-                        onCancel: onCancelUpdateCheck
-                    )
-                    Divider()
-                    refreshBanner
-                    if layout == .compact {
-                        compactTable
+            Group {
+                if clis.isEmpty {
+                    // No CLI tools discovered. Prefer honest progress/error state
+                    // over implying nothing is installed.
+                    if isDiscovering {
+                        ContentUnavailableView {
+                            Label(L10n.text(.aiOverviewDiscovering), systemImage: "terminal")
+                        }
+                    } else if let discoveryError {
+                        ContentUnavailableView {
+                            Label(L10n.text(.aiOverviewDiscoveryIssue), systemImage: "exclamationmark.triangle")
+                        } description: {
+                            Text(discoveryError)
+                        }
                     } else {
-                        regularTable
+                        ContentUnavailableView(
+                            L10n.text(.aiCLIEmpty),
+                            systemImage: "terminal",
+                            description: Text(L10n.text(.standaloneHint))
+                        )
+                    }
+                } else if filteredCLIs.isEmpty {
+                    // Source has tools, but the current query matched none.
+                    ContentUnavailableView(
+                        L10n.text(.aiStateNoResults),
+                        systemImage: "magnifyingglass"
+                    )
+                } else {
+                    // Existing tools are shown even while a refresh runs or the last
+                    // refresh failed; a lightweight banner conveys status without
+                    // hiding the table.
+                    VStack(spacing: 0) {
+                        AIUpdateActionBar(
+                            plan: selectionPlan,
+                            isChecking: isCheckingUpdates,
+                            onCheckSelected: { onCheckSelectedUpdates(Set(selectionPlan.selected.map(\.key))) },
+                            onUpdateSelected: { onUpdateSelected(Set(selectionPlan.selected.map(\.key))) },
+                            onCancel: onCancelUpdateCheck
+                        )
+                        Divider()
+                        refreshBanner
+                        if layout == .compact {
+                            compactTable
+                        } else {
+                            regularTable
+                        }
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

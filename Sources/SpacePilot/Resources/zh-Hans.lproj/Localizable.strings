@@ -27,7 +27,7 @@
 "nav.storage" = "储存空间";
 "cache.title" = "应用缓存";
 "cache.scan" = "扫描缓存";
-"cache.summary" = "%lld 个应用 · %@ 可释放";
+"cache.summary" = "%lld 个应用 · 缓存占用 %@";
 "cache.filter-all" = "全部 %lld";
 "cache.filter-safe" = "可安全清理 %lld";
 "cache.filter-check" = "先检查 %lld";
@@ -158,7 +158,7 @@
 "ai.cli.status" = "状态";
 "ai.cli.available" = "可用";
 "ai.cli.aliases" = "别名";
-"ai.cli.empty" = "未找到命令行工具";
+"ai.cli.empty" = "未找到独立 CLI 工具";
 "ai.group.bundled" = "内置";
 "ai.group.empty" = "没有归属分组";
 "ai.group.global" = "全局";
@@ -524,3 +524,5 @@
 "ui.requiresQuit" = "需退出应用";
 
 "ui.canReview" = "可继续检查";
+
+"ui.standaloneHint" = "AI Agent 自带的命令行工具请在对应 Agent 中查看。";

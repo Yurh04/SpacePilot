@@ -3,7 +3,7 @@ import SwiftUI
 
 struct StorageItemRow: View {
     let item: ScannedItem
-    let owner: ApplicationCacheGroup?
+    let owner: ApplicationRecord?
     @State private var showsEvidence = false
 
     private var title: String { owner?.name ?? item.url.lastPathComponent }
@@ -13,7 +13,7 @@ struct StorageItemRow: View {
 
     var body: some View {
         HStack {
-            FileSystemItemIcon(url: owner?.applicationURL ?? item.url, size: 28)
+            FileSystemItemIcon(url: owner?.url ?? item.url, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).fontWeight(.medium).lineLimit(1)
                 Text(verbatim: subtitle)

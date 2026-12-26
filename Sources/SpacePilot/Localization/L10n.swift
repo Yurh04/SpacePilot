@@ -3,6 +3,7 @@ import SpacePilotCore
 
 enum L10n {
     struct Copy: Sendable {
+        static let standaloneHint = Self(key: "ui.standaloneHint", english: "Commands included with an AI agent are listed under that agent.")
         static let canReview = Self(key: "ui.canReview", english: "Ready for review")
         static let requiresQuit = Self(key: "ui.requiresQuit", english: "Requires quitting apps")
         static let capacityOverlap = Self(key: "ui.capacityOverlap", english: "Analyzed sizes exceed used space and may overlap. The bar is scaled to fit. Labels show original sizes.")
@@ -127,7 +128,7 @@ enum L10n {
         static let aiCLIStatus = Self(key: "ai.cli.status", english: "Status")
         static let aiCLIAvailable = Self(key: "ai.cli.available", english: "Available")
         static let aiCLIAliases = Self(key: "ai.cli.aliases", english: "Aliases")
-        static let aiCLIEmpty = Self(key: "ai.cli.empty", english: "No CLI tools found")
+        static let aiCLIEmpty = Self(key: "ai.cli.empty", english: "No standalone CLI tools found")
         static let aiGroupBundled = Self(key: "ai.group.bundled", english: "Bundled")
         static let aiGroupEmpty = Self(key: "ai.group.empty", english: "No ownership groups")
         static let aiGroupGlobal = Self(key: "ai.group.global", english: "Global")
@@ -350,6 +351,7 @@ enum L10n {
         static let storageChangesCoverageGap = Self(key: "storage.changes.coverage-gap", english: "Some file-system events were unavailable. Totals for this period may be incomplete.")
     }
     static let allKeys: Set<String> = [
+        "ui.standaloneHint",
         "ui.canReview",
         "ui.requiresQuit",
         "ui.capacityOverlap",
@@ -1122,7 +1124,7 @@ enum L10n {
     }
 
     static func cacheSummary(_ count: Int, space: String, locale: Locale? = nil) -> String {
-        format("cache.summary", default: "%lld apps · %@ reclaimable", locale: locale, Int64(count), space)
+        format("cache.summary", default: "%lld apps · %@ of cache", locale: locale, Int64(count), space)
     }
 
     static func cacheFilterAll(_ count: Int, locale: Locale? = nil) -> String {

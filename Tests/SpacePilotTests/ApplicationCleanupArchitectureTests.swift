@@ -222,7 +222,7 @@ final class ApplicationCleanupArchitectureTests: XCTestCase {
             "Both the application and its association rows must use native icons"
         )
         XCTAssertTrue(cleanup.contains("FileSystemItemIcon(url: item.url"))
-        XCTAssertTrue(storage.contains("FileSystemItemIcon(url: owner?.applicationURL ?? item.url"))
+        XCTAssertTrue(storage.contains("FileSystemItemIcon(url: owner?.url ?? item.url"))
     }
 
     func testAssociationAndCleanupRowsPresentLocalizedOwnershipAndSharedWarnings() throws {

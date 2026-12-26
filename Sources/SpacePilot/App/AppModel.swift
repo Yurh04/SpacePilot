@@ -37,9 +37,14 @@ final class AppModel {
         let available: [ScannedItem]
         let blocked: [ScannedItem]
 
-        init(items: [ScannedItem], runningIDs: Set<UUID>, applicationNames: String) {
+        init(items: [ScannedItem], runningIDs: Set<UUID>, runningBundles: Set<String> = [],
+             runningItemIDs: Set<UUID> = [], applicationNames: String) {
             let groups = Dictionary(grouping: items) { item in
-                item.category == .cache && item.ownerID.map(runningIDs.contains) == true
+                item.category == .cache && (
+                    runningItemIDs.contains(item.id) || item.ownerID.map(runningIDs.contains) == true ||
+                    (item.cleanupPolicyScope == .applicationCache &&
+                     item.cleanupOwnerIdentifier.map(runningBundles.contains) == true)
+                )
             }
             blocked = groups[true] ?? []
             available = groups[false] ?? []
@@ -468,14 +473,11 @@ final class AppModel {
 
     func prepareApplicationCacheCleanup(items: [ScannedItem]) {
         let running = runningCacheOwners(for: items)
-        guard running.isEmpty else {
-            blockedCacheReview = BlockedCacheReview(
-                items: items, runningIDs: Set(running.map(\.id)),
-                applicationNames: running.map(\.name).sorted().joined(separator: ", ")
-            )
-            return
-        }
-        prepareCleanup(items: items)
+        guard !running.names.isEmpty else { prepareCleanup(items: items); return }
+        blockedCacheReview = BlockedCacheReview(
+            items: items, runningIDs: running.ids, runningBundles: running.bundles,
+            runningItemIDs: running.items, applicationNames: running.names.joined(separator: ", ")
+        )
     }
 
     private func prepareCleanup(reviewItems: [CleanupReviewItem]) {
@@ -578,7 +580,7 @@ final class AppModel {
         let selectedItems = candidateItems.filter {
             eligibleSelectedIDs.contains($0.id)
         }
-        let running = runningCacheOwners(for: selectedItems).map(\.name).sorted()
+        let running = runningCacheOwners(for: selectedItems).names
         guard running.isEmpty else {
             errorMessage = L10n.quitBeforeCacheCleanup(running.joined(separator: ", "))
             return
@@ -657,21 +659,35 @@ final class AppModel {
         }
     }
 
-    private func runningCacheOwners(for items: [ScannedItem]) -> [ApplicationRecord] {
-        guard let snapshot = latestSnapshot else { return [] }
-        let applicationIDs = Set(items.compactMap { item in
-            item.category == .cache ? item.ownerID : nil
+    private func runningCacheOwners(for items: [ScannedItem]) -> (ids: Set<UUID>, bundles: Set<String>, items: Set<UUID>, names: [String]) {
+        let caches = items.filter { $0.category == .cache }
+        let ownerIDs = Set(caches.compactMap(\.ownerID))
+        let apps = latestSnapshot?.applications ?? []
+        var identifiers = Set(caches.compactMap {
+            $0.cleanupPolicyScope == .applicationCache ? $0.cleanupOwnerIdentifier : nil
         })
-        return snapshot.applications.compactMap { application in
-            guard applicationIDs.contains(application.id),
-                  let bundleIdentifier = application.bundleIdentifier,
-                  !NSRunningApplication.runningApplications(
-                    withBundleIdentifier: bundleIdentifier
-                  ).isEmpty else {
-                return nil
-            }
-            return application
+        let owners = projection?.applicationCaches.ownersByItem ?? [:]
+        identifiers.formUnion(caches.compactMap { owners[$0.id]?.bundleIdentifier })
+        for app in apps where ownerIDs.contains(app.id) {
+            if let bundle = app.bundleIdentifier { identifiers.insert(bundle) }
         }
+        // Check the recorded cache identity even when the current inventory
+        // no longer contains the application or has assigned a new UUID.
+        var running = Set<String>()
+        var names = Set<String>()
+        for bundle in identifiers where !bundle.isEmpty {
+            if let process = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first {
+                running.insert(bundle)
+                names.insert(process.localizedName ?? bundle)
+            }
+        }
+        let ids = Set(apps.compactMap { app in
+            app.bundleIdentifier.map(running.contains) == true ? app.id : nil
+        })
+        let blocked = Set(caches.compactMap { item in
+            owners[item.id]?.bundleIdentifier.map(running.contains) == true ? item.id : nil
+        })
+        return (ids, running, blocked, names.sorted())
     }
 
     private func loadSavedState() async {

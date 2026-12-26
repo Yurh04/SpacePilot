@@ -81,7 +81,7 @@ struct CleanupCenterView: View {
 
 private struct RecommendedCleanupView: View {
     let projection: SafeCleanupProjection?
-    let owners: [UUID: ApplicationCacheGroup]
+    let owners: [UUID: ApplicationRecord]
     let hasSnapshot: Bool
     let searchText: String
     let reviewCleanup: ([ScannedItem]) -> Void
@@ -124,15 +124,15 @@ private struct RecommendedCleanupView: View {
                     selectedItemIDs.formUnion(filteredItems.map(\.id))
                 }
                 Button(L10n.text(.cleanupClearSelection)) {
-                    selectedItemIDs.removeAll()
+                    selectedItemIDs.subtract(filteredItems.map(\.id))
                 }
-                .disabled(selectedItemIDs.isEmpty)
+                .disabled(!filteredItems.contains { selectedItemIDs.contains($0.id) })
             }
 
             if filteredItems.isEmpty {
                 ContentUnavailableView(
-                    L10n.text(.overviewNoRecommendations),
-                    systemImage: "checkmark.circle"
+                    L10n.text(searchText.isEmpty ? .overviewNoRecommendations : .aiStateNoResults),
+                    systemImage: searchText.isEmpty ? "checkmark.circle" : "magnifyingglass"
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {

@@ -89,12 +89,12 @@ struct ApplicationsView: View {
                         uninstall: { uninstall(application) },
                         reset: { reset(application) }
                     )
+                    .id(application.application.url.standardizedFileURL)
                     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ContentUnavailableView(
-                        L10n.text(.application),
-                        systemImage: "square.grid.2x2",
-                        description: Text(L10n.text(.applicationOnlyHighConfidence))
+                        applicationSearchText.isEmpty ? L10n.text(.application) : L10n.text(.aiStateNoResults),
+                        systemImage: applicationSearchText.isEmpty ? "square.grid.2x2" : "magnifyingglass"
                     )
                     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -362,25 +362,27 @@ private struct ApplicationDetail: View {
             }
             .padding(14)
 
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.text(.applicationRelated))
-                        .font(.headline)
-                    Text(verbatim: L10n.text(.applicationOnlyHighConfidence))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text(L10n.text(.applicationRelated)).font(.headline)
+                    if !searchText.isEmpty {
+                        Text(visibleAssociations.count.formatted()).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    analysisStatus
                 }
-                Spacer()
-                if searchText.isEmpty && projection.associations.contains(where: { $0.association.confidence != .high }) {
-                    Toggle(L10n.text(.cleanupOther), isOn: $includeOther)
-                        .toggleStyle(.checkbox).controlSize(.small)
-                }
-                analysisStatus
-                if !searchText.isEmpty {
-                    Text(visibleAssociations.count.formatted())
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                if searchText.isEmpty {
+                    HStack {
+                        if !includeOther {
+                            Text(verbatim: L10n.text(.applicationOnlyHighConfidence))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                        if projection.associations.contains(where: { $0.association.confidence != .high }) {
+                            Toggle(L10n.text(.cleanupOther), isOn: $includeOther)
+                                .toggleStyle(.checkbox).controlSize(.small).fixedSize()
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -419,9 +421,9 @@ private struct ApplicationDetail: View {
             .overlay {
                 if !isAnalyzing && !searchText.isEmpty && visibleAssociations.isEmpty {
                     ContentUnavailableView.search(text: searchText)
-                } else if !isAnalyzing && projection.associations.isEmpty {
+                } else if !isAnalyzing && visibleAssociations.isEmpty {
                     ContentUnavailableView(
-                        L10n.text(.applicationOnlyHighConfidence),
+                        L10n.text(.aiStateNoResults),
                         systemImage: "externaldrive.badge.magnifyingglass"
                     )
                 }
@@ -537,11 +539,11 @@ private struct ApplicationMetric: View {
     let systemImage: String
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             Image(systemName: systemImage)
-                .font(.title3)
+                .font(.body)
                 .foregroundStyle(.blue)
-                .frame(width: 24)
+                .frame(width: 18)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.caption)
@@ -549,11 +551,14 @@ private struct ApplicationMetric: View {
                 Text(value)
                     .font(.headline)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
         .background(
             .background.secondary,
             in: RoundedRectangle(cornerRadius: 10)
@@ -579,6 +584,8 @@ private struct ApplicationAssociationRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(pair.item.url.path)
                 HStack(spacing: 4) {
                     if ownership == .shared {
                         Image(systemName: "exclamationmark.triangle.fill")
@@ -592,6 +599,9 @@ private struct ApplicationAssociationRow: View {
                     ))
                 }
                 .font(.caption)
+                .lineLimit(1)
+                .help(L10n.name(for: ownership) + " · " + L10n.association(
+                    pair.association.evidence, confidence: pair.association.confidence))
                 .foregroundStyle(ownership == .shared ? .orange : .secondary)
             }
 

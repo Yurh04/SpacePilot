@@ -183,6 +183,8 @@ final class DeveloperAIArchitectureTests: XCTestCase {
             XCTAssertTrue(source.contains(".nativeTableDoubleClickReveal(urlAtRow:"))
             XCTAssertTrue(source.contains(".truncationMode("))
             XCTAssertTrue(source.contains("HSplitView"))
+            XCTAssertTrue(source.contains("geometry.size.width < 640"))
+            XCTAssertTrue(source.contains(".pickerStyle(.menu)"))
             XCTAssertTrue(source.contains("let groups = projection.groups"))
             XCTAssertTrue(source.contains("List(groups, selection: $selectedGroupID)"))
             XCTAssertFalse(source.contains(".onTapGesture"))

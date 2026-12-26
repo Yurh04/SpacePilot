@@ -22,6 +22,8 @@ final class StorageWorkbenchArchitectureTests: XCTestCase {
         XCTAssertTrue(source.contains("projection.items("))
         XCTAssertTrue(source.contains("sortOrder: $itemSortOrder"))
         XCTAssertTrue(source.contains("safeSelectedItems"))
+        XCTAssertTrue(source.contains("scannedItemsContent(visibleItems, compact: compact)"))
+        XCTAssertTrue(source.contains("visibleChanges: visibleChanges, compact: compact"))
     }
 
     func testStorageViewShowsDiskMetricsAndVisibleCleanupAction() throws {

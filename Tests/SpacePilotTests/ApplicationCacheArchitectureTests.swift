@@ -22,6 +22,60 @@ final class ApplicationCacheArchitectureTests: XCTestCase {
         XCTAssertTrue(review.message.contains(ByteCount.string(12000)))
     }
 
+    @MainActor
+    func testCacheIdentitySurvivesInventoryReplacementAndPathFilterDoesNotWidenSelection() throws {
+        let bundle = "com.example.Editor"
+        let app = ApplicationRecord(name: "Editor", bundleIdentifier: bundle, version: nil,
+                                    url: URL(filePath: "/Applications/Editor.app"), executableURL: nil,
+                                    allocatedSize: 100)
+        func cache(_ path: String, risk: RiskLevel) -> ScannedItem {
+            ScannedItem(url: URL(filePath: path), logicalSize: 4, allocatedSize: 4,
+                        category: .cache, risk: risk, ownerID: UUID(), explanation: "Fixture",
+                        cleanupPolicyScope: .applicationCache, cleanupOwnerIdentifier: bundle)
+        }
+        let safe = cache("/tmp/CacheA", risk: .safe)
+        let other = cache("/tmp/CacheB", risk: .rebuildable)
+        let snapshot = ScanSnapshot(completedAt: .now, volume: nil, items: [safe, other],
+                                    applications: [app], aiApplications: [], plugins: [], skills: [], coverage: .complete)
+        let projection = ApplicationCacheProjection(snapshot: snapshot)
+        XCTAssertEqual(projection.ownersByItem[safe.id]?.id, app.id)
+        let group = try XCTUnwrap(projection.groups.first)
+        XCTAssertEqual(group.name, app.name)
+        XCTAssertEqual(group.applicationURL, app.url)
+        let visible = CacheRow.matching(group, searchText: "CacheA")
+        XCTAssertEqual(visible.map(\.id), [safe.id])
+        XCTAssertEqual(Set(CacheRow.matching(group, searchText: "editor").map(\.id)), [safe.id, other.id])
+        let review = AppModel.BlockedCacheReview(items: visible.map(\.item), runningIDs: [app.id],
+                                                  runningBundles: [bundle], applicationNames: app.name)
+        XCTAssertEqual(review.blocked.map(\.id), [safe.id])
+        XCTAssertTrue(review.available.isEmpty)
+    }
+
+    func testAnalysisOnlyOwnerIsForDisplayAndNeverBroadensCachePolicy() {
+        let item = ScannedItem(url: URL(filePath: "/tmp/Example"), logicalSize: 5,
+                               allocatedSize: 5, category: .cache, risk: .safe, explanation: "Fixture")
+        func owner(_ confidence: AssociationConfidence, _ ownership: AssociationOwnership) -> ApplicationRecord {
+            let id = UUID()
+            let association = ArtifactAssociation(itemID: item.id, applicationID: id,
+                evidence: .exactBundleIdentifier, confidence: confidence, risk: .safe, ownership: ownership)
+            return ApplicationRecord(id: id, name: "Example", bundleIdentifier: "com.example.App", version: nil,
+                url: URL(filePath: "/Applications/Example.app"), executableURL: nil, allocatedSize: 50,
+                associations: [association])
+        }
+        func project(_ apps: [ApplicationRecord]) -> ApplicationCacheProjection {
+            ApplicationCacheProjection(snapshot: ScanSnapshot(completedAt: .now, volume: nil, items: [item],
+                applications: apps, aiApplications: [], plugins: [], skills: [], coverage: .complete))
+        }
+        let verified = owner(.high, .owned)
+        let result = project([verified])
+        XCTAssertEqual(result.ownersByItem[item.id]?.name, "Example")
+        XCTAssertEqual(result.totalBytes, 0)
+        XCTAssertTrue(result.groups.isEmpty)
+        XCTAssertNil(project([owner(.medium, .owned)]).ownersByItem[item.id])
+        XCTAssertNil(project([owner(.high, .shared)]).ownersByItem[item.id])
+        XCTAssertNil(project([verified, owner(.high, .owned)]).ownersByItem[item.id])
+    }
+
     func testOnlyVisibleSelectedItemsAreReviewed() {
         func item(_ name: String, _ risk: RiskLevel = .safe) -> ScannedItem {
             ScannedItem(url: URL(fileURLWithPath: "/tmp/").appendingPathComponent(name),

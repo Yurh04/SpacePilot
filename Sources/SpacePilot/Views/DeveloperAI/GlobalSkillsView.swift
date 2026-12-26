@@ -89,22 +89,27 @@ struct GlobalSkillsView: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                HSplitView {
-                    groupList
-                        .frame(minWidth: 160, idealWidth: 180, maxWidth: 220)
-                    VStack(spacing: 0) {
-                        AIUpdateActionBar(
-                            plan: selectionPlan,
-                            isChecking: isCheckingUpdates,
-                            onCheckSelected: { onCheckSelectedUpdates(Set(selectionPlan.selected.map(\.key))) },
-                            onUpdateSelected: { onUpdateSelected(Set(selectionPlan.selected.map(\.key))) },
-                            onCancel: onCancelUpdateCheck
-                        )
-                        Divider()
-                        tableContent
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                GeometryReader { geometry in
+                    if geometry.size.width < 640 {
+                        VStack(spacing: 0) {
+                            Picker(L10n.text(.aiGroupScope), selection: $selectedGroupID) {
+                                ForEach(projection.groups) { group in
+                                    Text("\(groupTitle(group)) · \(group.itemCount)").tag(Optional(group.id))
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
+                            Divider()
+                            assetContent
+                        }
+                    } else {
+                        HSplitView {
+                            groupList
+                                .frame(minWidth: 160, idealWidth: 180, maxWidth: 220)
+                            assetContent
+                        }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
@@ -112,6 +117,22 @@ struct GlobalSkillsView: View {
         .onChange(of: projection.groups.map(\.id)) { _, _ in resolveSelection() }
         .onChange(of: selectedGroupID) { _, _ in resolveRowSelection() }
         .onChange(of: searchText) { _, _ in resolveRowSelection() }
+    }
+
+    private var assetContent: some View {
+        VStack(spacing: 0) {
+            AIUpdateActionBar(
+                plan: selectionPlan,
+                isChecking: isCheckingUpdates,
+                onCheckSelected: { onCheckSelectedUpdates(Set(selectionPlan.selected.map(\.key))) },
+                onUpdateSelected: { onUpdateSelected(Set(selectionPlan.selected.map(\.key))) },
+                onCancel: onCancelUpdateCheck
+            )
+            Divider()
+            tableContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var groupList: some View {
@@ -137,17 +158,20 @@ struct GlobalSkillsView: View {
     private var tableContent: some View {
         GeometryReader { geometry in
             let layout = PluginTableLayoutMode(availableWidth: geometry.size.width)
-            if selectedGroupID == nil {
-                ContentUnavailableView(L10n.text(.aiGroupSelect), systemImage: "sidebar.left")
-            } else if filteredSkills.isEmpty, !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                ContentUnavailableView(L10n.text(.aiStateNoResults), systemImage: "magnifyingglass")
-            } else if filteredSkills.isEmpty {
-                ContentUnavailableView(L10n.text(.aiGroupNoItems), systemImage: "tray")
-            } else if layout == .compact {
-                compactTable
-            } else {
-                regularTable
+            Group {
+                if selectedGroupID == nil {
+                    ContentUnavailableView(L10n.text(.aiGroupSelect), systemImage: "sidebar.left")
+                } else if filteredSkills.isEmpty, !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    ContentUnavailableView(L10n.text(.aiStateNoResults), systemImage: "magnifyingglass")
+                } else if filteredSkills.isEmpty {
+                    ContentUnavailableView(L10n.text(.aiGroupNoItems), systemImage: "tray")
+                } else if layout == .compact {
+                    compactTable
+                } else {
+                    regularTable
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

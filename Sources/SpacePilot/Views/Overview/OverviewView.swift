@@ -303,9 +303,7 @@ struct OverviewView: View {
                 Button(L10n.text(.overviewViewHistory), action: openHistory).buttonStyle(.link)
             }
             HStack {
-                Label(L10n.name(for: cleanup.summary), systemImage: cleanup.summary == .success
-                      ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(cleanup.summary == .success ? Color.green : .orange)
+                CleanupStatusLabel(summary: cleanup.summary)
                 Spacer()
                 Text(cleanup.completedAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.caption).foregroundStyle(.secondary)

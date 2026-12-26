@@ -159,13 +159,13 @@ struct StorageView: View {
 
             if mode == .recent {
                 if let changes {
-                    recentChangesContent(changes, visibleChanges: visibleChanges)
+                    recentChangesContent(changes, visibleChanges: visibleChanges, compact: compact)
                 } else {
                     ProgressView(L10n.preparingSummary())
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                scannedItemsContent(visibleItems)
+                scannedItemsContent(visibleItems, compact: compact)
             }
         }
         .task(id: request) {
@@ -184,7 +184,7 @@ struct StorageView: View {
     }
 
     @ViewBuilder
-    private func scannedItemsContent(_ visibleItems: [ScannedItem]) -> some View {
+    private func scannedItemsContent(_ visibleItems: [ScannedItem], compact: Bool) -> some View {
         if visibleItems.isEmpty {
             ContentUnavailableView(
                 L10n.text(.storageNoMatching),
@@ -206,8 +206,14 @@ struct StorageView: View {
                 ) { item in
                     HStack(spacing: 8) {
                         FileSystemItemIcon(url: item.url)
-                        Text(item.storageDisplayName)
-                            .lineLimit(1)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.storageDisplayName).lineLimit(1).truncationMode(.middle)
+                            if compact {
+                                Text(verbatim: L10n.name(for: item.risk))
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                        .help(item.url.path)
                     }
                     .contextMenu {
                         Button(L10n.text(.revealFinder)) {
@@ -221,16 +227,18 @@ struct StorageView: View {
                     }
                 }
                 .width(min: 120, ideal: 180)
-                TableColumn(L10n.location(), value: \.storageParentPath) { item in
-                    Text(item.storageParentPath)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                if !compact {
+                    TableColumn(L10n.location(), value: \.storageParentPath) { item in
+                        Text(item.storageParentPath)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .width(min: 120, ideal: 190)
+                    TableColumn(L10n.risk(), value: \.risk) { item in
+                        Text(verbatim: L10n.name(for: item.risk))
+                    }
+                    .width(min: 90, ideal: 105)
                 }
-                .width(min: 120, ideal: 190)
-                TableColumn(L10n.risk(), value: \.risk) { item in
-                    Text(verbatim: L10n.name(for: item.risk))
-                }
-                .width(min: 90, ideal: 105)
                 TableColumn(L10n.space(), value: \.allocatedSize) { item in
                     Text(ByteCount.string(item.allocatedSize))
                         .monospacedDigit()
@@ -262,8 +270,20 @@ struct StorageView: View {
     @ViewBuilder
     private func recentChangesContent(
         _ changes: StorageChangeProjection,
-        visibleChanges: [StorageChangeEntry]
+        visibleChanges: [StorageChangeEntry], compact: Bool
     ) -> some View {
+        if changes.hasIncompleteRecords {
+            Label(
+                L10n.text(.incomplete),
+                systemImage: "exclamationmark.triangle"
+            )
+            .font(.caption)
+            .foregroundStyle(.orange)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
         StorageChangeSummary(projection: changes)
             .padding(12)
 
@@ -293,6 +313,10 @@ struct StorageView: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(entry.storageDisplayName)
                                 .lineLimit(1)
+                            if compact {
+                                Text(changeKindName(entry.kind)).foregroundStyle(changeKindColor(entry.kind))
+                                    .font(.caption)
+                            }
                             if entry.ownerName != nil || entry.isAggregated {
                                 Text(entry.url.lastPathComponent)
                                     .font(.caption)
@@ -319,34 +343,36 @@ struct StorageView: View {
                     }
                 }
                 .width(min: 150, ideal: 220)
-                TableColumn(
-                    L10n.location(),
-                    value: \.storageParentPath
-                ) { entry in
-                    Text(entry.storageParentPath)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                if !compact {
+                    TableColumn(
+                        L10n.location(),
+                        value: \.storageParentPath
+                    ) { entry in
+                        Text(entry.storageParentPath)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .width(min: 120, ideal: 190)
+                    TableColumn(
+                        L10n.text(.storageChangesType),
+                        value: \.storageKindSortValue
+                    ) { entry in
+                        Label(
+                            changeKindName(entry.kind),
+                            systemImage: changeKindIcon(entry.kind)
+                        )
+                        .foregroundStyle(changeKindColor(entry.kind))
+                    }
+                    .width(min: 80, ideal: 95)
+                    TableColumn(
+                        L10n.text(.storageChangesTime),
+                        value: \.observedAt
+                    ) { entry in
+                        Text(entry.observedAt, style: .relative)
+                            .foregroundStyle(.secondary)
+                    }
+                    .width(min: 85, ideal: 105)
                 }
-                .width(min: 120, ideal: 190)
-                TableColumn(
-                    L10n.text(.storageChangesType),
-                    value: \.storageKindSortValue
-                ) { entry in
-                    Label(
-                        changeKindName(entry.kind),
-                        systemImage: changeKindIcon(entry.kind)
-                    )
-                    .foregroundStyle(changeKindColor(entry.kind))
-                }
-                .width(min: 80, ideal: 95)
-                TableColumn(
-                    L10n.text(.storageChangesTime),
-                    value: \.observedAt
-                ) { entry in
-                    Text(entry.observedAt, style: .relative)
-                        .foregroundStyle(.secondary)
-                }
-                .width(min: 85, ideal: 105)
                 TableColumn(
                     L10n.text(.storageChangesSize),
                     value: \.magnitudeBytes
@@ -371,18 +397,7 @@ struct StorageView: View {
             }
         }
 
-        if changes.hasIncompleteRecords {
-            Label(
-                L10n.text(.incomplete),
-                systemImage: "exclamationmark.triangle"
-            )
-            .font(.caption)
-            .foregroundStyle(.orange)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(.bar)
-        }
+
     }
 
     private func workspaceNavigationToolbar<Trailing: View>(
@@ -425,7 +440,7 @@ struct StorageView: View {
                     changeSafetyPicker
                 }
             }
-            .frame(minWidth: 410)
+            .frame(minWidth: 320)
 
             VStack(alignment: .trailing, spacing: 8) {
                 HStack(alignment: .bottom, spacing: 10) {

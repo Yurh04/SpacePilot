@@ -165,7 +165,7 @@ struct DeveloperStorageView: View {
             .monospacedDigit()
             Spacer()
             HiddenSelectionLabel(count: selectedItemIDs.count - selected.count)
-            Button(L10n.text(.cleanupClearSelection)) { selectedItemIDs.removeAll() }
+            Button(L10n.text(.cleanupClearSelection)) { selectedItemIDs.subtract(selected.map(\.id)) }
                 .disabled(selected.isEmpty)
             Button(L10n.text(.developerToolsReview), systemImage: "trash") {
                 reviewCleanup(selected)

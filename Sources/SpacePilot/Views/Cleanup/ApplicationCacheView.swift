@@ -91,8 +91,8 @@ struct ApplicationCacheView: View {
             Text(verbatim: L10n.text(.cacheTitle))
                 .font(.title2.weight(.semibold))
             Text(verbatim: L10n.cacheSummary(
-                projection.groups.count,
-                space: ByteCount.string(projection.totalBytes)
+                Set(rows.map { $0.group.id }).count,
+                space: ByteCount.string(rows.reduce(0) { $0 + $1.allocatedSize })
             ))
             .foregroundStyle(.secondary)
         }
@@ -127,12 +127,14 @@ struct ApplicationCacheView: View {
     }
 
     private func safetyPicker(_ projection: ApplicationCacheProjection) -> some View {
-        Picker(L10n.text(.cacheSafetyFilter), selection: $filter) {
-            Text(verbatim: L10n.cacheFilterAll(projection.safeItemCount + projection.checkFirstItemCount))
+        let matches = matchingRows
+        let safe = matches.filter { $0.risk == .safe }.count
+        return Picker(L10n.text(.cacheSafetyFilter), selection: $filter) {
+            Text(verbatim: L10n.cacheFilterAll(matches.count))
                 .tag(CacheSafetyFilter.all)
-            Text(verbatim: L10n.cacheFilterSafe(projection.safeItemCount))
+            Text(verbatim: L10n.cacheFilterSafe(safe))
                 .tag(CacheSafetyFilter.safe)
-            Text(verbatim: L10n.cacheFilterCheck(projection.checkFirstItemCount))
+            Text(verbatim: L10n.cacheFilterCheck(matches.count - safe))
                 .tag(CacheSafetyFilter.checkFirst)
         }
         .pickerStyle(.segmented)
@@ -144,14 +146,14 @@ struct ApplicationCacheView: View {
         HStack(spacing: 8) {
             Button(L10n.text(.cacheSelectSafe)) {
                 selectedItemIDs.formUnion(rows
-                    .flatMap(\.items)
+                    .map(\.item)
                     .filter { $0.risk == .safe }
                     .map(\.id))
             }
             Button(L10n.text(.cleanupClearSelection)) {
-                selectedItemIDs.removeAll()
+                selectedItemIDs.subtract(rows.map(\.id))
             }
-            .disabled(selectedItemIDs.isEmpty)
+            .disabled(!rows.contains { selectedItemIDs.contains($0.item.id) })
         }
     }
 
@@ -167,22 +169,24 @@ struct ApplicationCacheView: View {
 
     private func cacheRow(_ row: CacheRow) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Toggle("", isOn: selectionBinding(for: row.items))
+            Toggle("", isOn: selectionBinding(for: row.item.id))
                 .labelsHidden()
                 .toggleStyle(.checkbox)
 
             FileSystemItemIcon(
-                url: row.group.applicationURL ?? row.items[0].url,
+                url: row.group.applicationURL ?? row.item.url,
                 size: 30
             )
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(row.group.name)
                     .fontWeight(.semibold)
-                Text(verbatim: L10n.cacheRowDescription(row.items.count))
+                Text(verbatim: (row.item.url.path as NSString).abbreviatingWithTildeInPath)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(row.item.url.path)
             }
 
             Spacer(minLength: 12)
@@ -205,10 +209,10 @@ struct ApplicationCacheView: View {
         }
         .padding(.vertical, 7)
         .contentShape(Rectangle())
-        .onDoubleClickRevealInFinder(row.items[0].url)
+        .onDoubleClickRevealInFinder(row.item.url)
         .contextMenu {
             Button(L10n.text(.revealFinder)) {
-                FinderReveal.reveal(row.items[0].url)
+                FinderReveal.reveal(row.item.url)
             }
         }
         .accessibilityLabel(
@@ -217,7 +221,7 @@ struct ApplicationCacheView: View {
     }
 
     private func actionBar(_ projection: ApplicationCacheProjection) -> some View {
-        let selected = CleanupScope.selected(in: rows.flatMap(\.items), ids: selectedItemIDs)
+        let selected = CleanupScope.selected(in: rows.map(\.item), ids: selectedItemIDs)
         let selectedBytes = selected.reduce(Int64(0)) { $0 + $1.allocatedSize }
         return HStack {
             Text(verbatim: L10n.selectedItems(
@@ -236,26 +240,17 @@ struct ApplicationCacheView: View {
         }
     }
 
+    private var matchingRows: [CacheRow] {
+        (projection?.groups ?? []).flatMap { CacheRow.matching($0, searchText: searchText) }
+    }
+
     private var rows: [CacheRow] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let built = (projection?.groups ?? []).compactMap { group -> CacheRow? in
-            let filteredItems = group.items.filter { item in
-                switch filter {
-                case .all: true
-                case .safe: item.risk == .safe
-                case .checkFirst: item.risk == .rebuildable
-                }
+        let built = matchingRows.filter { row in
+            switch filter {
+            case .all: true
+            case .safe: row.risk == .safe
+            case .checkFirst: row.risk == .rebuildable
             }
-            guard !filteredItems.isEmpty else { return nil }
-            guard query.isEmpty
-                || group.name.localizedCaseInsensitiveContains(query)
-                || group.bundleIdentifier?.localizedCaseInsensitiveContains(query) == true
-                || filteredItems.contains(where: {
-                    $0.url.path.localizedCaseInsensitiveContains(query)
-                }) else {
-                return nil
-            }
-            return CacheRow(group: group, items: filteredItems)
         }
         return built.sorted { lhs, rhs in
             switch sortOrder {
@@ -267,7 +262,7 @@ struct ApplicationCacheView: View {
                 let comparison = lhs.group.name.localizedStandardCompare(rhs.group.name)
                 if comparison != .orderedSame { return comparison == .orderedAscending }
             }
-            return lhs.id < rhs.id
+            return lhs.item.url.path < rhs.item.url.path
         }
     }
 
@@ -284,28 +279,36 @@ struct ApplicationCacheView: View {
             .map(\.id))
     }
 
-    private func selectionBinding(for items: [ScannedItem]) -> Binding<Bool> {
-        let ids = Set(items.map(\.id))
-        return Binding(
-            get: { !ids.isEmpty && ids.isSubset(of: selectedItemIDs) },
-            set: { selected in
-                if selected {
-                    selectedItemIDs.formUnion(ids)
-                } else {
-                    selectedItemIDs.subtract(ids)
-                }
+    private func selectionBinding(for id: UUID) -> Binding<Bool> {
+        Binding(
+            get: { selectedItemIDs.contains(id) },
+            set: { checked in
+                if checked { selectedItemIDs.insert(id) }
+                else { selectedItemIDs.remove(id) }
             }
         )
     }
 }
 
-private struct CacheRow: Identifiable {
+// Each checkbox represents exactly one location. Different risks for the same
+// app must never be combined into an apparently unchecked, partly selected row.
+struct CacheRow: Identifiable {
     let group: ApplicationCacheGroup
-    let items: [ScannedItem]
+    let item: ScannedItem
 
-    var id: String { group.id }
-    var allocatedSize: Int64 { items.reduce(Int64(0)) { $0 + $1.allocatedSize } }
-    var risk: RiskLevel { items.map(\.risk).max() ?? .safe }
+    var id: UUID { item.id }
+    var allocatedSize: Int64 { item.allocatedSize }
+    var risk: RiskLevel { item.risk }
+
+    static func matching(_ group: ApplicationCacheGroup, searchText: String) -> [CacheRow] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matchesApp = query.isEmpty || group.name.localizedCaseInsensitiveContains(query)
+            || group.bundleIdentifier?.localizedCaseInsensitiveContains(query) == true
+        return group.items.compactMap { item in
+            guard matchesApp || item.url.path.localizedCaseInsensitiveContains(query) else { return nil }
+            return CacheRow(group: group, item: item)
+        }
+    }
 }
 
 private enum CacheSafetyFilter: String, CaseIterable {

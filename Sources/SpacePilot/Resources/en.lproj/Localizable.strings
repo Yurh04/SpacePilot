@@ -27,7 +27,7 @@
 "nav.storage" = "Storage";
 "cache.title" = "Application Caches";
 "cache.scan" = "Scan Caches";
-"cache.summary" = "%lld apps · %@ reclaimable";
+"cache.summary" = "%lld apps · %@ of cache";
 "cache.filter-all" = "All %lld";
 "cache.filter-safe" = "Safe %lld";
 "cache.filter-check" = "Check First %lld";
@@ -158,7 +158,7 @@
 "ai.cli.status" = "Status";
 "ai.cli.available" = "Available";
 "ai.cli.aliases" = "Aliases";
-"ai.cli.empty" = "No CLI tools found";
+"ai.cli.empty" = "No standalone CLI tools found";
 "ai.group.bundled" = "Bundled";
 "ai.group.empty" = "No ownership groups";
 "ai.group.global" = "Global";
@@ -524,3 +524,5 @@
 "ui.requiresQuit" = "Requires quitting apps";
 
 "ui.canReview" = "Ready for review";
+
+"ui.standaloneHint" = "Commands included with an AI agent are listed under that agent.";
