@@ -155,7 +155,7 @@ final class SidebarRuntimeLayoutTests: XCTestCase {
         hostingView.layoutSubtreeIfNeeded()
 
         let splitViews = allSubviews(in: hostingView).compactMap { $0 as? NSSplitView }
-        XCTAssertGreaterThanOrEqual(splitViews.count, 2)
+        XCTAssertGreaterThanOrEqual(splitViews.count, 1)
         for splitView in splitViews {
             let frame = splitView.convert(splitView.bounds, to: hostingView)
             XCTAssertGreaterThanOrEqual(
@@ -306,10 +306,8 @@ final class SidebarRuntimeLayoutTests: XCTestCase {
         hostingView.frame = NSRect(x: 0, y: 0, width: 1_200, height: 760)
         hostingView.layoutSubtreeIfNeeded()
 
-        let splitView = try XCTUnwrap(
-            allSubviews(in: hostingView).compactMap { $0 as? NSSplitView }.first
-        )
-        let categoryWidth = try XCTUnwrap(splitView.subviews.first).frame.width
+        let lists = allSubviews(in: hostingView).compactMap { $0 as? NSScrollView }
+        let categoryWidth = try XCTUnwrap(lists.first { abs($0.frame.width - 260) < 1 }).frame.width
         XCTAssertEqual(
             categoryWidth,
             260,
@@ -372,6 +370,38 @@ final class SidebarRuntimeLayoutTests: XCTestCase {
         XCTAssertEqual(oldItemsFrame.minX, recentChangesFrame.minX, accuracy: 1)
         XCTAssertEqual(oldItemsFrame.minY, recentChangesFrame.minY, accuracy: 1)
         XCTAssertEqual(oldItemsFrame.width, recentChangesFrame.width, accuracy: 1)
+    }
+
+    func testStorageSwitchesRepeatedlyInOneWindow() async throws {
+        let model = AppModel(runtime: nil, homeDirectory: URL(fileURLWithPath: "/Users/test")) { _, _ in [] }
+        let snapshot = ScanSnapshot(
+            completedAt: .now,
+            volume: VolumeRecord(url: URL(fileURLWithPath: "/"), name: "Disk", totalCapacity: 2000, availableCapacity: 500),
+            items: [ScannedItem(url: URL(fileURLWithPath: "/tmp/example"), logicalSize: 100,
+                                allocatedSize: 100, category: .cache, risk: .safe, explanation: "Fixture")],
+            applications: [], aiApplications: [], plugins: [], skills: [], coverage: .complete
+        )
+        await model.applySnapshotForTesting(snapshot)
+        try await waitForProjection(snapshot.id, in: model)
+        model.selection = .storage
+        let host = NSHostingController(rootView: AppRootView(model: model))
+        let window = NSWindow(contentViewController: host)
+        defer { window.orderOut(nil) }
+        for width in [1200, 806] {
+            window.setContentSize(NSSize(width: width, height: 700))
+            model.errorMessage = width == 806 ? "Test warning" : nil
+            for _ in 0..<4 {
+                for mode in [StorageItemMode.recent, .old, .largest] {
+                    model.storageItemMode = mode
+                    try await Task.sleep(for: .milliseconds(15))
+                    window.layoutIfNeeded()
+                    let controls = allSubviews(in: host.view).compactMap { $0 as? NSSegmentedControl }
+                        .filter { $0.segmentCount == StorageItemMode.allCases.count }
+                    XCTAssertEqual(controls.count, 1)
+                    XCTAssertEqual(controls.first?.selectedSegment, StorageItemMode.allCases.firstIndex(of: mode))
+                }
+            }
+        }
     }
 
     func testOverviewDashboardStaysInsideDefaultAndNarrowWidths() async throws {

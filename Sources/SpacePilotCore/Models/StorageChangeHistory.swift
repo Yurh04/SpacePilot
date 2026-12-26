@@ -182,6 +182,7 @@ public struct StorageChangeProjection: Sendable {
     public let trackedNetBytes: Int64
     public let availableCapacityDelta: Int64?
     public let hasCoverageGap: Bool
+    public let hasIncompleteRecords: Bool
     public let baselineEstablishedAt: Date?
 
     public init(
@@ -225,6 +226,8 @@ public struct StorageChangeProjection: Sendable {
         hasCoverageGap = history.coverageGaps.contains { gap in
             gap.endedAt.map { $0 >= cutoff } ?? true
         }
+        hasIncompleteRecords = hasCoverageGap || availableCapacityDelta == nil
+            || (history.baselineEstablishedAt.map { $0 > cutoff } ?? true)
         baselineEstablishedAt = history.baselineEstablishedAt
     }
 }

@@ -71,6 +71,9 @@ final class OverviewDashboardStateTests: XCTestCase {
         )
 
         XCTAssertEqual(summary.completedAt, completedAt)
+        XCTAssertEqual(summary.summary, .partialFailure)
+        XCTAssertEqual(transaction.skippedCount, 1)
+        XCTAssertNil(transaction.availableCapacityDelta)
         XCTAssertEqual(summary.movedItemCount, 1)
         XCTAssertEqual(summary.verifiedFreedBytes, 512)
     }
@@ -115,6 +118,8 @@ final class OverviewDashboardStateTests: XCTestCase {
         )
 
         let summary = try XCTUnwrap(dashboard.recentStorageChanges)
+        XCTAssertTrue(summary.hasCoverageGap)
+        XCTAssertEqual(ByteCount.string(0), "0 KB")
         XCTAssertEqual(summary.addedBytes, 200)
         XCTAssertEqual(summary.grownBytes, 300)
         XCTAssertEqual(summary.releasedBytes, 0)

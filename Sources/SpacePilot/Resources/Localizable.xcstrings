@@ -1,6 +1,54 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ui.failedCount": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Failed" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "失败" } }
+      }
+    },
+    "ui.skippedCount": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Skipped" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "跳过" } }
+      }
+    },
+    "ui.reviewAvailable": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Review available items only" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅检查可继续项" } }
+      }
+    },
+    "ui.incomplete": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Incomplete records for this period" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这段时间的记录不完整" } }
+      }
+    },
+    "ui.notMeasured": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Not measured" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "未测量" } }
+      }
+    },
+    "ui.netChange": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Available space change" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "可用空间净变化" } }
+      }
+    },
+    "ui.appBundles": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "App bundles" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "应用本体" } }
+      }
+    },
+    "ui.outsideFilter": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Selected outside filter" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "筛选外已选" } }
+      }
+    },
     "cache.empty-description": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "No recognized application caches are currently available." } },
@@ -4056,13 +4104,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ verified"
+            "value": "Moved to Trash · %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已验证 %@"
+            "value": "移入废纸篓 %@"
           }
         }
       }

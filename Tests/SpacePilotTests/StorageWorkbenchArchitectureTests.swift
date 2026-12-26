@@ -32,7 +32,7 @@ final class StorageWorkbenchArchitectureTests: XCTestCase {
         XCTAssertTrue(capacitySource.contains("projection.availableBytes"))
         XCTAssertTrue(capacitySource.contains("StorageSegmentedCapacityBar"))
         XCTAssertTrue(capacitySource.contains("projection.unattributedBytes"))
-        XCTAssertTrue(capacitySource.contains("projection.capacityCategories"))
+        XCTAssertTrue(capacitySource.contains("projection.applicationBundleBytes"))
         XCTAssertTrue(source.contains(
             "reviewButton(items: safeSelectedItems)"
         ))

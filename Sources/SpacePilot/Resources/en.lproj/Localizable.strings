@@ -237,7 +237,7 @@
 "cleanup.summary.failed" = "Not completed";
 "cleanup.summary.partial" = "Partially completed";
 "cleanup.summary.success" = "Completed";
-"cleanup.verified-space" = "%@ verified";
+"cleanup.verified-space" = "Moved to Trash · %@";
 "common.application-name" = "Application name";
 "common.category" = "Category";
 "common.data" = "Data & Storage";
@@ -464,3 +464,19 @@
 "ai.agents.expand" = "Expand AI Agents";
 "ai.update.select-hint" = "Select one or more rows first";
 "ai.update.open-app" = "Open app to update…";
+
+"ui.outsideFilter" = "Selected outside filter";
+
+"ui.appBundles" = "App bundles";
+
+"ui.netChange" = "Available space change";
+
+"ui.notMeasured" = "Not measured";
+
+"ui.incomplete" = "Incomplete records for this period";
+
+"ui.reviewAvailable" = "Review available items only";
+
+"ui.skippedCount" = "Skipped";
+
+"ui.failedCount" = "Failed";

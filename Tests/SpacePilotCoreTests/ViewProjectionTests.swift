@@ -868,7 +868,7 @@ final class ViewProjectionTests: XCTestCase {
         XCTAssertEqual(projection.categories.reduce(0) { $0 + $1.allocatedSize }, 400)
     }
 
-    func testStorageProjectionIncludesApplicationBundlesOnlyInCapacityCategories() {
+    func testStorageProjectionSeparatesApplicationBundlesFromBrowsableData() {
         let cacheItem = ScannedItem.fixture(allocatedSize: 200)
         let application = ApplicationRecord(
             name: "Example",
@@ -899,8 +899,8 @@ final class ViewProjectionTests: XCTestCase {
         XCTAssertEqual(projection.analyzedBytes, 500)
         XCTAssertEqual(projection.unattributedBytes, 500)
         XCTAssertEqual(projection.categories.map(\.category), [.cache])
-        XCTAssertEqual(projection.capacityCategories.map(\.category), [.application, .cache])
-        XCTAssertEqual(projection.capacityCategories.reduce(0) { $0 + $1.allocatedSize }, 500)
+        XCTAssertEqual(projection.applicationBundleBytes, 300)
+        XCTAssertEqual(projection.categories.reduce(projection.applicationBundleBytes) { $0 + $1.allocatedSize }, 500)
     }
 
     func testOldItemsUseMetadataOnlyCutoff() {

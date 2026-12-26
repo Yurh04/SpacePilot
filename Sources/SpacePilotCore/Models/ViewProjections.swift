@@ -228,9 +228,8 @@ public struct StorageProjection: Sendable {
     /// folders that the current process cannot read.
     public let unattributedBytes: Int64
     public let categories: [StorageCategorySummary]
-    /// Category totals used by the whole-disk capacity visualization. Unlike
-    /// `categories`, this also includes discovered application bundles.
-    public let capacityCategories: [StorageCategorySummary]
+    /// Application packages are distinct from browsable application data.
+    public let applicationBundleBytes: Int64
     public let largestItems: [ScannedItem]
     public let oldItems: [ScannedItem]
     public let largestItemsByCategory: [ItemCategory: [ScannedItem]]
@@ -348,12 +347,7 @@ public struct StorageProjection: Sendable {
 
         categories = try summaries(from: categoryTotals)
 
-        var capacityCategoryTotals = categoryTotals
-        if applicationBytes > 0 {
-            capacityCategoryTotals[.application, default: .init()].allocatedSize += applicationBytes
-            capacityCategoryTotals[.application, default: .init()].itemCount += snapshot.applications.count
-        }
-        capacityCategories = try summaries(from: capacityCategoryTotals)
+        applicationBundleBytes = applicationBytes
         // Both heaps are strictly bounded by itemDisplayLimit (100).
         largestItems = largestSelection.sortedItems
         oldItems = oldestSelection.sortedItems

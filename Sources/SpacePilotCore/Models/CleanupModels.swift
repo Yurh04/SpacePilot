@@ -117,9 +117,18 @@ public struct CleanupTransaction: Identifiable, Codable, Sendable {
     public let planID: UUID
     public let completedAt: Date
     public let outcomes: [CleanupOutcome]
+    /// Legacy persisted key. This is the verified size moved, not a disk-space measurement.
     public let verifiedFreedBytes: Int64?
+    public let availableCapacityDelta: Int64?
 
-    public init(id: UUID = UUID(), planID: UUID, completedAt: Date = .now, outcomes: [CleanupOutcome], verifiedFreedBytes: Int64? = nil) {
+    public var skippedCount: Int {
+        outcomes.filter { $0.status == .skippedProtected || $0.status == .skippedChanged }.count
+    }
+
+    public var failedCount: Int { outcomes.filter { $0.status == .failed }.count }
+
+    public init(id: UUID = UUID(), planID: UUID, completedAt: Date = .now, outcomes: [CleanupOutcome], verifiedFreedBytes: Int64? = nil, availableCapacityDelta: Int64? = nil) {
+        self.availableCapacityDelta = availableCapacityDelta
         self.id = id
         self.planID = planID
         self.completedAt = completedAt

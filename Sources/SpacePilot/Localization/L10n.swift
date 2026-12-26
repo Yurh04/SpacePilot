@@ -3,6 +3,14 @@ import SpacePilotCore
 
 enum L10n {
     struct Copy: Sendable {
+        static let failedCount = Self(key: "ui.failedCount", english: "Failed")
+        static let skippedCount = Self(key: "ui.skippedCount", english: "Skipped")
+        static let reviewAvailable = Self(key: "ui.reviewAvailable", english: "Review available items only")
+        static let incomplete = Self(key: "ui.incomplete", english: "Incomplete records for this period")
+        static let notMeasured = Self(key: "ui.notMeasured", english: "Not measured")
+        static let netChange = Self(key: "ui.netChange", english: "Available space change")
+        static let appBundles = Self(key: "ui.appBundles", english: "App bundles")
+        static let outsideFilter = Self(key: "ui.outsideFilter", english: "Selected outside filter")
         fileprivate let key: String
         fileprivate let english: String
 
@@ -320,6 +328,14 @@ enum L10n {
         static let storageChangesCoverageGap = Self(key: "storage.changes.coverage-gap", english: "Some file-system events were unavailable. Totals for this period may be incomplete.")
     }
     static let allKeys: Set<String> = [
+        "ui.failedCount",
+        "ui.skippedCount",
+        "ui.reviewAvailable",
+        "ui.incomplete",
+        "ui.notMeasured",
+        "ui.netChange",
+        "ui.appBundles",
+        "ui.outsideFilter",
         "ai.agents.collapse",
         "ai.agents.expand",
         "ai.update.select-hint",
@@ -1111,7 +1127,7 @@ enum L10n {
     }
 
     static func verifiedSpace(_ space: String, locale: Locale? = nil) -> String {
-        format("cleanup.verified-space", default: "%@ verified", locale: locale, space)
+        format("cleanup.verified-space", default: "Moved to Trash · %@", locale: locale, space)
     }
 
     static func cleanupSourcePath(locale: Locale? = nil) -> String {

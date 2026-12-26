@@ -237,7 +237,7 @@
 "cleanup.summary.failed" = "未完成";
 "cleanup.summary.partial" = "部分完成";
 "cleanup.summary.success" = "已完成";
-"cleanup.verified-space" = "已验证 %@";
+"cleanup.verified-space" = "移入废纸篓 %@";
 "common.application-name" = "应用名称";
 "common.category" = "类别";
 "common.data" = "数据与储存空间";
@@ -464,3 +464,19 @@
 "ai.agents.expand" = "展开全部 AI Agent";
 "ai.update.select-hint" = "请先选中一个或多个项目";
 "ai.update.open-app" = "打开应用以更新…";
+
+"ui.outsideFilter" = "筛选外已选";
+
+"ui.appBundles" = "应用本体";
+
+"ui.netChange" = "可用空间净变化";
+
+"ui.notMeasured" = "未测量";
+
+"ui.incomplete" = "这段时间的记录不完整";
+
+"ui.reviewAvailable" = "仅检查可继续项";
+
+"ui.skippedCount" = "跳过";
+
+"ui.failedCount" = "失败";

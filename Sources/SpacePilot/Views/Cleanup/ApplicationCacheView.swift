@@ -61,6 +61,7 @@ struct ApplicationCacheView: View {
             }
 
             actionBar(projection)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(20)
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
@@ -142,7 +143,7 @@ struct ApplicationCacheView: View {
     private func selectionButtons(_ projection: ApplicationCacheProjection) -> some View {
         HStack(spacing: 8) {
             Button(L10n.text(.cacheSelectSafe)) {
-                selectedItemIDs = Set(projection.groups
+                selectedItemIDs.formUnion(rows
                     .flatMap(\.items)
                     .filter { $0.risk == .safe }
                     .map(\.id))
@@ -216,7 +217,7 @@ struct ApplicationCacheView: View {
     }
 
     private func actionBar(_ projection: ApplicationCacheProjection) -> some View {
-        let selected = selectedItems(in: projection)
+        let selected = CleanupScope.selected(in: rows.flatMap(\.items), ids: selectedItemIDs)
         let selectedBytes = selected.reduce(Int64(0)) { $0 + $1.allocatedSize }
         return HStack {
             Text(verbatim: L10n.selectedItems(
@@ -225,6 +226,7 @@ struct ApplicationCacheView: View {
             ))
             .font(.headline)
             .monospacedDigit()
+            HiddenSelectionLabel(count: selectedItemIDs.count - selected.count)
             Spacer()
             Button(L10n.text(.cacheReviewSelected), systemImage: "trash") {
                 reviewCleanup(selected)
@@ -280,12 +282,6 @@ struct ApplicationCacheView: View {
             .flatMap(\.items)
             .filter { $0.risk == .safe }
             .map(\.id))
-    }
-
-    private func selectedItems(in projection: ApplicationCacheProjection) -> [ScannedItem] {
-        projection.groups
-            .flatMap(\.items)
-            .filter { selectedItemIDs.contains($0.id) }
     }
 
     private func selectionBinding(for items: [ScannedItem]) -> Binding<Bool> {

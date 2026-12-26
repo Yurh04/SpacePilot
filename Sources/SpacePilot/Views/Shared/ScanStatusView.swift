@@ -14,12 +14,14 @@ struct ScanStatusView: View {
             if let error = model.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(L10n.cancel(), systemImage: "xmark") { model.errorMessage = nil }
+                    .labelStyle(.iconOnly)
             }
             Spacer()
         }
         .padding(.horizontal, 14)
-        .frame(height: 38)
+        .padding(.vertical, 9)
         .background(.bar)
     }
 }

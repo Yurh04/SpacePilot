@@ -31,12 +31,16 @@ struct StorageView: View {
 
                 Divider()
 
-                HSplitView {
+                HStack(spacing: 0) {
                     categoryBrowser(projection)
                         .frame(width: Self.categoryColumnWidth)
 
-                    itemsWorkspace(projection)
-                        .frame(minWidth: 0)
+                    Divider()
+                    GeometryReader { proxy in
+                        itemsWorkspace(projection, compact: proxy.size.width < 575)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    }
+                    .frame(minWidth: 0)
                 }
             }
             .onChange(of: categorySelection) {
@@ -66,7 +70,7 @@ struct StorageView: View {
                 StorageCategoryRow(
                     title: L10n.text(.storageAllAnalyzed),
                     itemCount: projection.categories.reduce(0) { $0 + $1.itemCount },
-                    allocatedSize: projection.analyzedBytes,
+                    allocatedSize: projection.analyzedBytes - projection.applicationBundleBytes,
                     symbol: "chart.pie.fill",
                     color: .accentColor
                 )
@@ -96,13 +100,13 @@ struct StorageView: View {
         }
     }
 
-    private func itemsWorkspace(_ projection: StorageProjection) -> some View {
+    private func itemsWorkspace(_ projection: StorageProjection, compact: Bool) -> some View {
         let visibleItems = filteredItems(in: projection).sorted(using: itemSortOrder)
         let safeSelectedItems = visibleItems.filter {
             selectedItemIDs.contains($0.id) && $0.risk == .safe
         }
         let changes = StorageChangeProjection(
-            history: changeHistory,
+            history: mode == .recent ? changeHistory : StorageChangeHistory(),
             timeRange: changeTimeRange,
             kindFilter: changeKindFilter,
             category: selectedCategory,
@@ -116,7 +120,7 @@ struct StorageView: View {
             : visibleItems.count
 
         return VStack(spacing: 0) {
-            workspaceNavigationToolbar(visibleItemCount: visibleItemCount) {
+            workspaceNavigationToolbar(visibleItemCount: visibleItemCount, compact: compact) {
                 HStack {
                     Spacer(minLength: 0)
                     reviewButton(items: safeSelectedItems)
@@ -331,9 +335,9 @@ struct StorageView: View {
             }
         }
 
-        if changes.hasCoverageGap {
+        if changes.hasIncompleteRecords {
             Label(
-                L10n.text(.storageChangesCoverageGap),
+                L10n.text(.incomplete),
                 systemImage: "exclamationmark.triangle"
             )
             .font(.caption)
@@ -346,34 +350,19 @@ struct StorageView: View {
     }
 
     private func workspaceNavigationToolbar<Trailing: View>(
-        visibleItemCount: Int,
+        visibleItemCount: Int, compact: Bool,
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                workspaceTitle(visibleItemCount: visibleItemCount)
-                Spacer()
+        // Keep exactly one native segmented control mounted as content changes.
+        let layout = compact
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            workspaceTitle(visibleItemCount: visibleItemCount)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
                 modePicker
-                trailing()
-                    .frame(
-                        width: Self.workspaceActionSlotWidth,
-                        alignment: .trailing
-                    )
-            }
-            .frame(minWidth: 540)
-
-            VStack(alignment: .leading, spacing: 8) {
-                workspaceTitle(visibleItemCount: visibleItemCount)
-                HStack(spacing: 10) {
-                    modePicker
-                        .frame(maxWidth: 200)
-                    Spacer(minLength: 8)
-                    trailing()
-                        .frame(
-                            width: Self.workspaceActionSlotWidth,
-                            alignment: .trailing
-                        )
-                }
+                trailing().frame(width: Self.workspaceActionSlotWidth, alignment: .trailing)
             }
         }
     }
@@ -731,7 +720,7 @@ private struct StorageChangeSummary: View {
             Text(verbatim: title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text(ByteCount.string(bytes))
+            Text(projection.hasIncompleteRecords && bytes == 0 ? "—" : ByteCount.string(bytes))
                 .font(.headline)
                 .monospacedDigit()
         }

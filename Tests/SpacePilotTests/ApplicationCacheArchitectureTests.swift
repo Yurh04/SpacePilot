@@ -1,7 +1,21 @@
 import Foundation
 import XCTest
+import SpacePilotCore
+@testable import SpacePilot
 
 final class ApplicationCacheArchitectureTests: XCTestCase {
+    func testOnlyVisibleSelectedItemsAreReviewed() {
+        func item(_ name: String, _ risk: RiskLevel = .safe) -> ScannedItem {
+            ScannedItem(url: URL(fileURLWithPath: "/tmp/").appendingPathComponent(name),
+                        logicalSize: 1, allocatedSize: 1, category: .cache, risk: risk, explanation: "Fixture")
+        }
+        let visible = item("Chrome"), hidden = item("Other"), protected = item("Plugin", .managed)
+        let ids: Set<UUID> = [visible.id, hidden.id, protected.id]
+        XCTAssertEqual(CleanupScope.selected(in: [visible, protected, item("Unchecked")], ids: ids).map(\.id), [visible.id])
+        XCTAssertTrue(CleanupScope.selected(in: [], ids: ids).isEmpty)
+        XCTAssertEqual(CleanupScope.selected(in: [visible, hidden], ids: ids).count, 2)
+    }
+
     func testCachePageUsesNativeListFiltersAndExistingCleanupReview() throws {
         let source = try String(
             contentsOf: repositoryRoot.appending(

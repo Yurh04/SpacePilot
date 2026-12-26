@@ -74,6 +74,8 @@ struct CleanupHistoryView: View {
                         VStack(alignment: .leading) {
                             Text(verbatim: L10n.name(for: transaction.summary))
                                 .fontWeight(.medium)
+                            Text(verbatim: "\(L10n.text(.skippedCount)) \(transaction.skippedCount) · \(L10n.text(.failedCount)) \(transaction.failedCount)")
+                                .font(.caption)
                             Text(transaction.completedAt.formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -81,6 +83,8 @@ struct CleanupHistoryView: View {
                         Spacer()
                         VStack(alignment: .trailing) {
                             Text(verbatim: L10n.movedCount(transaction.outcomes.filter { $0.status == .movedToTrash }.count))
+                            Text(verbatim: "\(L10n.text(.netChange))  \(transaction.capacityChangeLabel)")
+                                .font(.caption)
                             if let bytes = transaction.verifiedFreedBytes {
                                 Text(verbatim: L10n.verifiedSpace(ByteCount.string(bytes)))
                             }
@@ -107,5 +111,12 @@ struct CleanupHistoryView: View {
                 }
             }
         )
+    }
+}
+
+extension CleanupTransaction {
+    var capacityChangeLabel: String {
+        guard let delta = availableCapacityDelta else { return L10n.text(.notMeasured) }
+        return (delta > 0 ? "+" : "") + ByteCount.string(delta)
     }
 }

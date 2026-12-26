@@ -30,6 +30,13 @@ final class AppModel {
     var scanProgress = 0.0
     var scanMessage = L10n.scanStatus(for: nil)
     var errorMessage: String?
+    var blockedCacheReview: BlockedCacheReview?
+
+    struct BlockedCacheReview {
+        let message: String
+        let available: [ScannedItem]
+    }
+
     var isScanning = false
     var isBackgroundRefreshing = false
     var isCleaning = false
@@ -442,9 +449,16 @@ final class AppModel {
     }
 
     func prepareApplicationCacheCleanup(items: [ScannedItem]) {
-        let running = runningApplicationNames(for: items)
+        let running = runningCacheOwners(for: items)
         guard running.isEmpty else {
-            errorMessage = L10n.quitBeforeCacheCleanup(running.joined(separator: ", "))
+            let available = items.filter { item in
+                guard item.category == .cache, let id = item.ownerID else { return true }
+                return !running.contains { $0.id == id }
+            }
+            blockedCacheReview = BlockedCacheReview(
+                message: L10n.quitBeforeCacheCleanup(running.map(\.name).sorted().joined(separator: ", ")),
+                available: available
+            )
             return
         }
         prepareCleanup(items: items)
@@ -550,7 +564,7 @@ final class AppModel {
         let selectedItems = candidateItems.filter {
             eligibleSelectedIDs.contains($0.id)
         }
-        let running = runningApplicationNames(for: selectedItems)
+        let running = runningCacheOwners(for: selectedItems).map(\.name).sorted()
         guard running.isEmpty else {
             errorMessage = L10n.quitBeforeCacheCleanup(running.joined(separator: ", "))
             return
@@ -629,7 +643,7 @@ final class AppModel {
         }
     }
 
-    private func runningApplicationNames(for items: [ScannedItem]) -> [String] {
+    private func runningCacheOwners(for items: [ScannedItem]) -> [ApplicationRecord] {
         guard let snapshot = latestSnapshot else { return [] }
         let applicationIDs = Set(items.compactMap { item in
             item.category == .cache ? item.ownerID : nil
@@ -642,8 +656,8 @@ final class AppModel {
                   ).isEmpty else {
                 return nil
             }
-            return application.name
-        }.sorted()
+            return application
+        }
     }
 
     private func loadSavedState() async {

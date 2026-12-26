@@ -401,6 +401,9 @@ struct OverviewView: View {
                     .buttonStyle(.borderless)
             }
 
+            if changes.hasCoverageGap {
+                Label(L10n.text(.incomplete), systemImage: "exclamationmark.triangle")
+            } else {
             HStack(spacing: 0) {
                 recentChangeMetric(
                     L10n.text(.overviewRecentAdded),
@@ -419,6 +422,7 @@ struct OverviewView: View {
                 )
             }
 
+            }
             HStack(spacing: 12) {
                 if changes.safeToCleanBytes > 0 {
                     Label(
@@ -462,14 +466,14 @@ struct OverviewView: View {
         _ recentCleanup: OverviewDashboardState.RecentCleanup
     ) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill")
+            Image(systemName: recentCleanup.summary == .success ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .font(.title2)
-                .foregroundStyle(.green)
+                .foregroundStyle(recentCleanup.summary == .success ? Color.green : .orange)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: L10n.text(.overviewRecentCleanup))
                     .font(.headline)
-                Text(recentCleanup.completedAt, style: .relative)
+                Text("\(L10n.name(for: recentCleanup.summary)) · \(recentCleanup.completedAt, style: .relative)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

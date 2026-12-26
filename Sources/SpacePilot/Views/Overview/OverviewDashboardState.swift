@@ -11,6 +11,7 @@ struct OverviewDashboardState: Equatable {
 
     struct RecentCleanup: Equatable {
         let completedAt: Date
+        let summary: CleanupSummary
         let movedItemCount: Int
         let verifiedFreedBytes: Int64?
     }
@@ -52,6 +53,7 @@ struct OverviewDashboardState: Equatable {
         recentCleanup = latestCleanup.map { transaction in
             RecentCleanup(
                 completedAt: transaction.completedAt,
+                summary: transaction.summary,
                 movedItemCount: transaction.outcomes.filter {
                     $0.status == .movedToTrash
                 }.count,
@@ -76,7 +78,7 @@ struct OverviewDashboardState: Equatable {
                 releasedBytes: allChanges.releasedBytes,
                 safeToCleanBytes: safeToCleanBytes,
                 availableCapacityDelta: allChanges.availableCapacityDelta,
-                hasCoverageGap: allChanges.hasCoverageGap
+                hasCoverageGap: allChanges.hasIncompleteRecords
             )
         } else {
             recentStorageChanges = nil

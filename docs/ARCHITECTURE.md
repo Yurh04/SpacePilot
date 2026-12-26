@@ -46,7 +46,7 @@ flowchart LR
 ## 储存容量口径
 
 - `StorageProjection.categories` 只包含能映射到具体 `ScannedItem` 的真实分类，用于分类筛选和项目表格。
-- `StorageProjection.capacityCategories` 在真实分类上补充已发现应用包，用于整盘分段容量条；其合计等于本地已分析空间。
+- `StorageProjection.applicationBundleBytes` 单独统计应用本体，容量条将其与可浏览分类分开显示。两者之和是本地已分析空间。
 - `unattributedBytes = max(0, usedBytes - analyzedBytes)`，表示未映射到可读索引路径的占用，可能包含 macOS 数据、快照、可清除空间和权限不可达目录。它不是一个可浏览、可清理的虚构分类。
 
 ## 最近空间变化

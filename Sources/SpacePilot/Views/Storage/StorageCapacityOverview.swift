@@ -110,14 +110,10 @@ struct StorageCapacityHeader: View {
         let scale = projection.analyzedBytes > 0
             ? Double(analyzedForBar) / Double(projection.analyzedBytes)
             : 0
-        var result: [StorageCapacitySegment] = projection.capacityCategories.compactMap { summary in
-            let bytes = Int64((Double(summary.allocatedSize) * scale).rounded(.down))
+        var result: [StorageCapacitySegment] = analyzedEntries.compactMap { entry in
+            let bytes = Int64((Double(entry.bytes) * scale).rounded(.down))
             guard bytes > 0 else { return nil }
-            return StorageCapacitySegment(
-                id: "category.\(summary.category.rawValue)",
-                bytes: bytes,
-                color: StorageCategoryAppearance.color(for: summary.category)
-            )
+            return StorageCapacitySegment(id: entry.id, bytes: bytes, color: entry.color)
         }
         if projection.unattributedBytes > 0 {
             result.append(StorageCapacitySegment(
@@ -136,9 +132,9 @@ struct StorageCapacityHeader: View {
         return result
     }
 
-    private var legendEntries: [StorageLegendEntry] {
+    private var analyzedEntries: [StorageLegendEntry] {
         let visibleCategoryCount = 5
-        var entries = projection.capacityCategories.prefix(visibleCategoryCount).map { summary in
+        var entries = projection.categories.prefix(visibleCategoryCount).map { summary in
             StorageLegendEntry(
                 id: "category.\(summary.category.rawValue)",
                 title: L10n.name(for: summary.category),
@@ -146,7 +142,13 @@ struct StorageCapacityHeader: View {
                 color: StorageCategoryAppearance.color(for: summary.category)
             )
         }
-        let otherBytes = projection.capacityCategories.dropFirst(visibleCategoryCount)
+        if projection.applicationBundleBytes > 0 {
+            entries.insert(StorageLegendEntry(
+                id: "app-bundles", title: L10n.text(.appBundles),
+                bytes: projection.applicationBundleBytes, color: .indigo
+            ), at: 0)
+        }
+        let otherBytes = projection.categories.dropFirst(visibleCategoryCount)
             .reduce(Int64(0)) { $0 + $1.allocatedSize }
         if otherBytes > 0 {
             entries.append(StorageLegendEntry(
@@ -156,6 +158,11 @@ struct StorageCapacityHeader: View {
                 color: .blue.opacity(0.55)
             ))
         }
+        return entries
+    }
+
+    private var legendEntries: [StorageLegendEntry] {
+        var entries = analyzedEntries
         if projection.unattributedBytes > 0 {
             entries.append(StorageLegendEntry(
                 id: "unattributed",

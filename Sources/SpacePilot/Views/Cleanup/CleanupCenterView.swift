@@ -113,13 +113,13 @@ private struct RecommendedCleanupView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: L10n.text(.overviewReviewSafeCleanup))
                         .font(.title2.weight(.semibold))
-                    Text(ByteCount.string(projection.totalBytes))
+                    Text(ByteCount.string(filteredItems.reduce(0) { $0 + $1.allocatedSize }))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
                 Spacer()
                 Button(L10n.text(.cacheSelectSafe)) {
-                    selectedItemIDs = Set(projection.items.map(\.id))
+                    selectedItemIDs.formUnion(filteredItems.map(\.id))
                 }
                 Button(L10n.text(.cleanupClearSelection)) {
                     selectedItemIDs.removeAll()
@@ -168,7 +168,7 @@ private struct RecommendedCleanupView: View {
     }
 
     private func actionBar(_ projection: SafeCleanupProjection) -> some View {
-        let selected = projection.items.filter { selectedItemIDs.contains($0.id) }
+        let selected = CleanupScope.selected(in: filteredItems, ids: selectedItemIDs)
         let bytes = selected.reduce(Int64(0)) { $0 + $1.allocatedSize }
         return HStack {
             Text(verbatim: L10n.selectedItems(
@@ -177,6 +177,7 @@ private struct RecommendedCleanupView: View {
             ))
             .font(.headline)
             .monospacedDigit()
+            HiddenSelectionLabel(count: selectedItemIDs.count - selected.count)
             Spacer()
             Button(L10n.text(.cacheReviewSelected), systemImage: "trash") {
                 reviewCleanup(selected)
@@ -205,5 +206,23 @@ private struct RecommendedCleanupView: View {
         (projection?.items ?? []).map {
             "\($0.id.uuidString):\($0.allocatedSize)"
         }.joined(separator: "|")
+    }
+}
+
+enum CleanupScope {
+    static func selected(in visible: [ScannedItem], ids: Set<UUID>) -> [ScannedItem] {
+        visible.filter { ids.contains($0.id) && $0.risk != .managed }
+    }
+}
+
+struct HiddenSelectionLabel: View {
+    let count: Int
+
+    var body: some View {
+        if count > 0 {
+            Text(verbatim: "\(L10n.text(.outsideFilter)) · \(count)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 }

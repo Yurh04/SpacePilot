@@ -147,7 +147,7 @@ struct DeveloperStorageView: View {
     }
 
     private var selectedItems: [ScannedItem] {
-        (projection?.items ?? []).filter {
+        filteredItems.filter {
             $0.cleanupPolicyScope == .developerStorage
                 && selectedItemIDs.contains($0.id)
         }
@@ -164,6 +164,7 @@ struct DeveloperStorageView: View {
             .font(.headline)
             .monospacedDigit()
             Spacer()
+            HiddenSelectionLabel(count: selectedItemIDs.count - selected.count)
             Button(L10n.text(.cleanupClearSelection)) { selectedItemIDs.removeAll() }
                 .disabled(selected.isEmpty)
             Button(L10n.text(.developerToolsReview), systemImage: "trash") {

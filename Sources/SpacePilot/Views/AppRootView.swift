@@ -9,7 +9,13 @@ struct AppRootView: View {
         NavigationSplitView {
             SidebarView(model: model)
         } detail: {
-            detail
+            VStack(spacing: 0) {
+                detail.frame(maxWidth: .infinity, maxHeight: .infinity)
+                if model.showsScanStatus || model.errorMessage != nil {
+                    ScanStatusView(model: model)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .tint(.blue)
         .searchable(text: $model.searchText, placement: .toolbar, prompt: L10n.text(.searchCurrent))
@@ -26,10 +32,18 @@ struct AppRootView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if model.showsScanStatus || model.errorMessage != nil {
-                ScanStatusView(model: model)
+        .alert(L10n.text(.cacheTitle), isPresented: Binding(
+            get: { model.blockedCacheReview != nil },
+            set: { if !$0 { model.blockedCacheReview = nil } }
+        ), presenting: model.blockedCacheReview) { review in
+            if !review.available.isEmpty {
+                Button("\(L10n.text(.reviewAvailable)) (\(review.available.count))") {
+                    model.prepareApplicationCacheCleanup(items: review.available)
+                }
             }
+            Button(L10n.cancel(), role: .cancel) {}
+        } message: { review in
+            Text(verbatim: review.message)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.applicationDidBecomeActive()

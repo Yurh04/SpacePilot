@@ -32,6 +32,7 @@ public struct CleanupExecutor<Mover: TrashMoving>: CleanupExecuting {
     }
 
     public func execute(plan: CleanupPlan) async throws -> CleanupTransaction {
+        let before = try? VolumeScanner().scan()
         var outcomes: [CleanupOutcome] = []
         for candidate in plan.candidates {
             try Task.checkCancellation()
@@ -107,10 +108,18 @@ public struct CleanupExecutor<Mover: TrashMoving>: CleanupExecuting {
             }
         }
 
+        let after = try? VolumeScanner().scan()
+        let capacityDelta: Int64?
+        if let before, let after, before.totalCapacity > 0, before.totalCapacity == after.totalCapacity {
+            capacityDelta = after.availableCapacity - before.availableCapacity
+        } else {
+            capacityDelta = nil
+        }
         let transaction = CleanupTransaction(
             planID: plan.id,
             outcomes: outcomes,
-            verifiedFreedBytes: CleanupVerifier().verifiedMovedBytes(plan: plan, outcomes: outcomes)
+            verifiedFreedBytes: CleanupVerifier().verifiedMovedBytes(plan: plan, outcomes: outcomes),
+            availableCapacityDelta: capacityDelta
         )
         if let store { try await store.save(transaction: transaction) }
         return transaction
