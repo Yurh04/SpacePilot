@@ -3,6 +3,38 @@ import SpacePilotCore
 
 enum L10n {
     struct Copy: Sendable {
+        static let growthUnavailable = Self(key: "ui.growthUnavailable", english: "Fewer than two comparable samples")
+        static let growthRecording = Self(key: "ui.growthRecording", english: "Only metadata is recorded. Files of 100 MiB or more appear individually. Smaller changes are grouped from 4 MiB per folder and type in each batch.")
+        static let growthMore = Self(key: "ui.growthMore", english: "Show more")
+        static let growthMissing = Self(key: "ui.growthMissing", english: "This location is no longer accessible.")
+        static let growthHidden = Self(key: "ui.growthHidden", english: "All sources are hidden")
+        static let growthIgnoreNote = Self(key: "ui.growthIgnoreNote", english: "Hides sources in this ranking only. Totals, history and cleanup suggestions are unchanged.")
+        static let growthRestore = Self(key: "ui.growthRestore", english: "Restore")
+        static let growthIgnored = Self(key: "ui.growthIgnored", english: "Ignored sources")
+        static let growthIgnore = Self(key: "ui.growthIgnore", english: "Ignore")
+        static let growthAggregate = Self(key: "ui.growthAggregate", english: "Folder total")
+        static let growthEstimate = Self(key: "ui.growthEstimate", english: "Estimated")
+        static let growthFolder = Self(key: "ui.growthFolder", english: "Folder")
+        static let growthProject = Self(key: "ui.growthProject", english: "Approved project")
+        static let growthMatched = Self(key: "ui.growthMatched", english: "App ID")
+        static let growthEmpty = Self(key: "ui.growthEmpty", english: "No recorded growth in this period")
+        static let growthPartial = Self(key: "ui.growthPartial", english: "Partial history. Samples are taken about every 15 minutes while running.")
+        static let growthGap = Self(key: "ui.growthGap", english: "Event history has gaps. A full scan can reset the baseline but cannot reconstruct the past.")
+        static let growthScope = Self(key: "ui.growthScope", english: "All categories in the home folder. New files without a baseline are estimates. Deletions are excluded.")
+        static let growthSamples = Self(key: "ui.growthSamples", english: "Disk samples")
+        static let growthTotal = Self(key: "ui.growthTotal", english: "Recorded additions and growth")
+        static let growthSources = Self(key: "ui.growthSources", english: "Growth sources")
+        static let goalLimit = Self(key: "ui.goalLimit", english: "Whole GB, up to")
+        static let goalHint = Self(key: "ui.goalHint", english: "Based on the last scan. Moving items to Trash may not immediately free space. Check History for measured changes.")
+        static let goalCovered = Self(key: "ui.goalCovered", english: "Estimates cover the gap")
+        static let goalAfter = Self(key: "ui.goalAfter", english: "If all estimates are recovered, still needed")
+        static let goalShort = Self(key: "ui.goalShort", english: "Still needed")
+        static let goalReached = Self(key: "ui.goalReached", english: "Goal reached")
+        static let goalSave = Self(key: "ui.goalSave", english: "Save")
+        static let goalCustom = Self(key: "ui.goalCustom", english: "Custom target (GB)")
+        static let goalDefault = Self(key: "ui.goalDefault", english: "Keep 20% free")
+        static let changeGoal = Self(key: "ui.changeGoal", english: "Edit goal")
+        static let spaceGoal = Self(key: "ui.spaceGoal", english: "Free space goal")
         static let standaloneHint = Self(key: "ui.standaloneHint", english: "Commands included with an AI agent are listed under that agent.")
         static let canReview = Self(key: "ui.canReview", english: "Ready for review")
         static let requiresQuit = Self(key: "ui.requiresQuit", english: "Requires quitting apps")
@@ -351,6 +383,38 @@ enum L10n {
         static let storageChangesCoverageGap = Self(key: "storage.changes.coverage-gap", english: "Some file-system events were unavailable. Totals for this period may be incomplete.")
     }
     static let allKeys: Set<String> = [
+        "ui.growthUnavailable",
+        "ui.growthRecording",
+        "ui.growthMore",
+        "ui.growthMissing",
+        "ui.growthHidden",
+        "ui.growthIgnoreNote",
+        "ui.growthRestore",
+        "ui.growthIgnored",
+        "ui.growthIgnore",
+        "ui.growthAggregate",
+        "ui.growthEstimate",
+        "ui.growthFolder",
+        "ui.growthProject",
+        "ui.growthMatched",
+        "ui.growthEmpty",
+        "ui.growthPartial",
+        "ui.growthGap",
+        "ui.growthScope",
+        "ui.growthSamples",
+        "ui.growthTotal",
+        "ui.growthSources",
+        "ui.goalLimit",
+        "ui.goalHint",
+        "ui.goalCovered",
+        "ui.goalAfter",
+        "ui.goalShort",
+        "ui.goalReached",
+        "ui.goalSave",
+        "ui.goalCustom",
+        "ui.goalDefault",
+        "ui.changeGoal",
+        "ui.spaceGoal",
         "ui.standaloneHint",
         "ui.canReview",
         "ui.requiresQuit",

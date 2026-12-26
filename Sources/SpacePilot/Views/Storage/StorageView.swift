@@ -13,6 +13,7 @@ struct StorageView: View {
     @Binding var categorySelection: StorageCategorySelection
     let reviewCleanup: ([ScannedItem]) -> Void
     var openApplications: (() -> Void)? = nil
+    var openGrowth: ((StorageChangeTimeRange) -> Void)? = nil
 
     private struct ChangeRequest: Equatable, Sendable {
         let history: StorageChangeHistory
@@ -141,11 +142,12 @@ struct StorageView: View {
             workspaceNavigationToolbar(visibleItemCount: visibleItemCount, compact: compact) {
                 HStack {
                     Spacer(minLength: 0)
-                    reviewButton(items: safeSelectedItems)
+                    if mode == .recent, let openGrowth {
+                        Button(L10n.text(.growthSources)) { openGrowth(changeTimeRange) }
+                    } else if mode != .recent {
+                        reviewButton(items: safeSelectedItems)
+                    }
                 }
-                .opacity(mode == .recent ? 0 : 1)
-                .allowsHitTesting(mode != .recent)
-                .accessibilityHidden(mode == .recent)
             }
             .padding(12)
 
@@ -295,7 +297,7 @@ struct StorageView: View {
                     ? L10n.text(.storageChangesWaitingBaseline)
                     : L10n.text(.storageChangesEmpty),
                 systemImage: "clock.arrow.circlepath",
-                description: Text(verbatim: L10n.text(.storageChangesEmptyDescription))
+                description: Text(verbatim: L10n.text(.growthRecording))
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

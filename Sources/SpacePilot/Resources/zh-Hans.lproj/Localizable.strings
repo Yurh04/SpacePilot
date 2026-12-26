@@ -526,3 +526,67 @@
 "ui.canReview" = "可继续检查";
 
 "ui.standaloneHint" = "AI Agent 自带的命令行工具请在对应 Agent 中查看。";
+
+"ui.spaceGoal" = "可用空间目标";
+
+"ui.changeGoal" = "调整目标";
+
+"ui.goalDefault" = "保留 20% 可用空间";
+
+"ui.goalCustom" = "自定义目标（GB）";
+
+"ui.goalSave" = "保存";
+
+"ui.goalReached" = "已达标";
+
+"ui.goalShort" = "还差";
+
+"ui.goalAfter" = "若建议项全部释放，预计还差";
+
+"ui.goalCovered" = "建议项估算可覆盖缺口";
+
+"ui.goalHint" = "按上次扫描计算。移到废纸篓后空间可能不会立即释放，实测变化见清理历史。";
+
+"ui.goalLimit" = "请输入正整数，最大值为";
+
+"ui.growthSources" = "增长来源";
+
+"ui.growthTotal" = "记录到的新增与变大";
+
+"ui.growthSamples" = "磁盘采样";
+
+"ui.growthScope" = "涵盖用户目录下所有类别。缺少基线的新增项按估算计入，未扣除删除量。";
+
+"ui.growthGap" = "事件记录有缺口。完整扫描可校准基线，无法补回过去的事件。";
+
+"ui.growthPartial" = "时段记录不完整。运行期间约每 15 分钟采样一次。";
+
+"ui.growthEmpty" = "这段时间没有记录到增长";
+
+"ui.growthMatched" = "应用标识";
+
+"ui.growthProject" = "已批准项目";
+
+"ui.growthFolder" = "文件夹";
+
+"ui.growthEstimate" = "估算";
+
+"ui.growthAggregate" = "目录汇总";
+
+"ui.growthIgnore" = "忽略";
+
+"ui.growthIgnored" = "已忽略来源";
+
+"ui.growthRestore" = "恢复";
+
+"ui.growthIgnoreNote" = "仅在此排行中隐藏来源，统计总量、历史与清理建议保持不变。";
+
+"ui.growthHidden" = "所有来源已隐藏";
+
+"ui.growthMissing" = "该位置已不存在或无法访问。";
+
+"ui.growthMore" = "显示更多";
+
+"ui.growthRecording" = "仅记录元数据。单项变化达到 100 MiB 时单独显示，较小变化在同一批次内按文件夹和类型汇总，达到 4 MiB 后显示。";
+
+"ui.growthUnavailable" = "缺少可对比的采样";

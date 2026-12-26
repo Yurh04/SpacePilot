@@ -37,6 +37,7 @@ public enum StorageChangeKindFilter: String, CaseIterable, Identifiable, Sendabl
 }
 
 public struct StorageChangeEntry: Identifiable, Codable, Hashable, Sendable {
+    public static let directoryDisplayThreshold: Int64 = 4 * 1_024 * 1_024
     public static let individualDisplayThreshold: Int64 = 100 * 1_024 * 1_024
     public static let highlightThreshold: Int64 = 1_024 * 1_024 * 1_024
 
@@ -172,6 +173,30 @@ public struct StorageChangeHistory: Codable, Hashable, Sendable {
     }
 }
 
+struct ChangeCoverage {
+    let samples: [DiskSpaceObservation]
+    let delta: Int64?
+    let hasGap: Bool
+    let openGap: Bool
+    let incomplete: Bool
+
+    init(_ history: StorageChangeHistory, cutoff: Date, now: Date) {
+        samples = history.observations
+            .filter { $0.observedAt >= cutoff && $0.observedAt <= now }
+            .sorted { $0.observedAt < $1.observedAt }
+        if let first = samples.first, let last = samples.last,
+           first.observedAt < last.observedAt, first.totalCapacity == last.totalCapacity {
+            delta = last.availableCapacity - first.availableCapacity
+        } else {
+            delta = nil
+        }
+        let gaps = history.coverageGaps.filter { $0.startedAt <= now && ($0.endedAt ?? now) >= cutoff }
+        hasGap = !gaps.isEmpty
+        openGap = gaps.contains { $0.endedAt == nil }
+        incomplete = hasGap || delta == nil || (history.baselineEstablishedAt.map { $0 > cutoff } ?? true)
+    }
+}
+
 public struct StorageChangeProjection: Sendable {
     public static let itemDisplayLimit = 100
 
@@ -196,7 +221,7 @@ public struct StorageChangeProjection: Sendable {
     ) {
         let cutoff = timeRange.cutoff(relativeTo: now)
         let matching = history.entries.filter { entry in
-            entry.observedAt >= cutoff
+            entry.observedAt >= cutoff && entry.observedAt <= now
                 && kindFilter.includes(entry.kind)
                 && (category == nil || entry.category == category)
                 && (searchText.isEmpty
@@ -215,19 +240,10 @@ public struct StorageChangeProjection: Sendable {
         releasedBytes = matching.lazy.filter { $0.kind == .deleted }.reduce(0) { $0 + $1.magnitudeBytes }
         trackedNetBytes = addedBytes + grownBytes - releasedBytes
 
-        let observations = history.observations
-            .filter { $0.observedAt >= cutoff }
-            .sorted { $0.observedAt < $1.observedAt }
-        if let first = observations.first, let last = observations.last, first.id != last.id {
-            availableCapacityDelta = last.availableCapacity - first.availableCapacity
-        } else {
-            availableCapacityDelta = nil
-        }
-        hasCoverageGap = history.coverageGaps.contains { gap in
-            gap.endedAt.map { $0 >= cutoff } ?? true
-        }
-        hasIncompleteRecords = hasCoverageGap || availableCapacityDelta == nil
-            || (history.baselineEstablishedAt.map { $0 > cutoff } ?? true)
+        let coverage = ChangeCoverage(history, cutoff: cutoff, now: now)
+        availableCapacityDelta = coverage.delta
+        hasCoverageGap = coverage.hasGap
+        hasIncompleteRecords = coverage.incomplete
         baselineEstablishedAt = history.baselineEstablishedAt
     }
 }

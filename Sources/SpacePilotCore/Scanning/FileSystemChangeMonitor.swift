@@ -33,6 +33,7 @@ private func spacePilotFileSystemEventCallback(
     let paths = pathArray as NSArray
 
     var changedPaths: [URL] = []
+    var createdPaths = Set<String>()
     changedPaths.reserveCapacity(
         min(count, FileSystemChangeMonitor.maximumChangedPathsPerBatch)
     )
@@ -50,7 +51,11 @@ private func spacePilotFileSystemEventCallback(
            let path = paths[index] as? String {
             if changedPaths.count
                 < FileSystemChangeMonitor.maximumChangedPathsPerBatch {
-                changedPaths.append(URL(fileURLWithPath: path))
+                let url = URL(fileURLWithPath: path)
+                changedPaths.append(url)
+                if flags & FSEventStreamEventFlags(kFSEventStreamEventFlagItemCreated) != 0 {
+                    createdPaths.insert(url.standardizedFileURL.path)
+                }
             } else {
                 requiresFullInvalidation = true
             }
@@ -66,17 +71,22 @@ private func spacePilotFileSystemEventCallback(
             return path == ignoredPath || path.hasPrefix(ignoredPath + "/")
         }
     }
+    // The index writes its own cursor. Feeding those writes back into the
+    // reconciler would keep the monitor permanently busy.
+    guard !relevantPaths.isEmpty || requiresFullInvalidation else { return }
     box.handler(FileSystemChangeBatch(
-        changedPaths: ChangedPathReducer.reduce(
-            relevantPaths,
-            within: box.root
-        ),
+        changedPaths: relevantPaths,
         lastEventID: boundedID,
-        requiresFullInvalidation: requiresFullInvalidation
+        requiresFullInvalidation: requiresFullInvalidation,
+        createdPaths: createdPaths
     ))
 }
 
 public struct FileSystemChangeBatch: Sendable {
+    // Only directory invalidation can discard descendants. Byte tracking
+    // needs the original file paths even when a parent also changed.
+    public let filePaths: [URL]
+    public let createdPaths: Set<String>
     public let changedPaths: [URL]
     public let lastEventID: Int64
     public let requiresFullInvalidation: Bool
@@ -84,8 +94,12 @@ public struct FileSystemChangeBatch: Sendable {
     public init(
         changedPaths: [URL],
         lastEventID: Int64,
-        requiresFullInvalidation: Bool
+        requiresFullInvalidation: Bool,
+        filePaths: [URL]? = nil,
+        createdPaths: Set<String> = []
     ) {
+        self.filePaths = filePaths ?? changedPaths
+        self.createdPaths = createdPaths
         self.changedPaths = changedPaths
         self.lastEventID = max(0, lastEventID)
         self.requiresFullInvalidation = requiresFullInvalidation

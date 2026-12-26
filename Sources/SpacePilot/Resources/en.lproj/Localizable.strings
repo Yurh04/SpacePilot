@@ -526,3 +526,67 @@
 "ui.canReview" = "Ready for review";
 
 "ui.standaloneHint" = "Commands included with an AI agent are listed under that agent.";
+
+"ui.spaceGoal" = "Free space goal";
+
+"ui.changeGoal" = "Edit goal";
+
+"ui.goalDefault" = "Keep 20% free";
+
+"ui.goalCustom" = "Custom target (GB)";
+
+"ui.goalSave" = "Save";
+
+"ui.goalReached" = "Goal reached";
+
+"ui.goalShort" = "Still needed";
+
+"ui.goalAfter" = "If all estimates are recovered, still needed";
+
+"ui.goalCovered" = "Estimates cover the gap";
+
+"ui.goalHint" = "Based on the last scan. Moving items to Trash may not immediately free space. Check History for measured changes.";
+
+"ui.goalLimit" = "Whole GB, up to";
+
+"ui.growthSources" = "Growth sources";
+
+"ui.growthTotal" = "Recorded additions and growth";
+
+"ui.growthSamples" = "Disk samples";
+
+"ui.growthScope" = "All categories in the home folder. New files without a baseline are estimates. Deletions are excluded.";
+
+"ui.growthGap" = "Event history has gaps. A full scan can reset the baseline but cannot reconstruct the past.";
+
+"ui.growthPartial" = "Partial history. Samples are taken about every 15 minutes while running.";
+
+"ui.growthEmpty" = "No recorded growth in this period";
+
+"ui.growthMatched" = "App ID";
+
+"ui.growthProject" = "Approved project";
+
+"ui.growthFolder" = "Folder";
+
+"ui.growthEstimate" = "Estimated";
+
+"ui.growthAggregate" = "Folder total";
+
+"ui.growthIgnore" = "Ignore";
+
+"ui.growthIgnored" = "Ignored sources";
+
+"ui.growthRestore" = "Restore";
+
+"ui.growthIgnoreNote" = "Hides sources in this ranking only. Totals, history and cleanup suggestions are unchanged.";
+
+"ui.growthHidden" = "All sources are hidden";
+
+"ui.growthMissing" = "This location is no longer accessible.";
+
+"ui.growthMore" = "Show more";
+
+"ui.growthRecording" = "Only metadata is recorded. Files of 100 MiB or more appear individually. Smaller changes are grouped from 4 MiB per folder and type in each batch.";
+
+"ui.growthUnavailable" = "Fewer than two comparable samples";

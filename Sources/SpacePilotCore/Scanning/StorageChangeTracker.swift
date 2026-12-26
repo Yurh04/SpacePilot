@@ -3,17 +3,14 @@ import Foundation
 public actor StorageChangeTracker {
     private let root: URL
     private let store: SQLiteIndexStore
-    private let fileManager: FileManager
     private let volumeID: String
 
     public init(
         root: URL,
-        store: SQLiteIndexStore,
-        fileManager: FileManager = .default
+        store: SQLiteIndexStore
     ) {
         self.root = root.standardizedFileURL
         self.store = store
-        self.fileManager = fileManager
         volumeID = FileSystemChangeMonitor.volumeID(for: root)
     }
 
@@ -34,28 +31,38 @@ public actor StorageChangeTracker {
             return try await store.storageChangeHistory()
         }
 
-        let previous = try await store.storageChangeStates()
+        let paths = batch.filePaths.map(\.standardizedFileURL).filter(isInsideRoot)
+        let previous = try await store.storageChangeStates(paths: paths.map(\.path))
         var comparablePaths: [URL] = []
+        var baselines: [StorageChangeFileState] = []
         var current: [String: StorageChangeFileState] = [:]
-        for url in batch.changedPaths {
-            let standardized = url.standardizedFileURL
-            guard isInsideRoot(standardized) else { continue }
-            if let state = liveState(
-                at: standardized,
-                observedAt: observedAt,
-                eventID: batch.lastEventID,
-                previous: previous
-            ) {
+        for standardized in paths {
+            do {
+                let state = try liveState(
+                    at: standardized,
+                    observedAt: observedAt,
+                    eventID: batch.lastEventID,
+                    previous: previous
+                )
                 if state.isDirectory {
                     // File-events beneath the directory carry the useful byte
                     // deltas. Avoid replacing a recursive scan baseline with
                     // the directory inode's own tiny allocated size.
                     continue
                 }
+                // A first modification of an existing file gives us a baseline,
+                // not evidence that its entire size was added in this period.
+                if previous[standardized.path] == nil && !batch.createdPaths.contains(standardized.path) {
+                    baselines.append(state.value)
+                    continue
+                }
                 comparablePaths.append(standardized)
                 current[standardized.path] = state.value
-            } else {
+            } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
                 comparablePaths.append(standardized)
+            } catch {
+                // Access denied or transient failures are not evidence of deletion.
+                continue
             }
         }
 
@@ -67,7 +74,7 @@ public actor StorageChangeTracker {
         )
         try await store.recordStorageChangeUpdate(
             entries: detected.entries,
-            states: detected.updatedStates,
+            states: detected.updatedStates + baselines,
             removedPaths: detected.removedPaths,
             observation: observation,
             cursor: cursor(for: batch, observedAt: observedAt)
@@ -80,16 +87,14 @@ public actor StorageChangeTracker {
         observedAt: Date,
         eventID: Int64,
         previous: [String: StorageChangeFileState]
-    ) -> (value: StorageChangeFileState, isDirectory: Bool)? {
+    ) throws -> (value: StorageChangeFileState, isDirectory: Bool) {
         let keys: Set<URLResourceKey> = [
             .isDirectoryKey,
             .fileAllocatedSizeKey,
             .totalFileAllocatedSizeKey,
             .fileResourceIdentifierKey
         ]
-        guard let values = try? url.resourceValues(forKeys: keys) else {
-            return nil
-        }
+        let values = try url.resourceValues(forKeys: keys)
         let prior = previous[url.path]
         let category = prior?.category ?? Self.category(for: url, root: root)
         return (
@@ -107,20 +112,22 @@ public actor StorageChangeTracker {
         )
     }
 
+    public func sampleCapacity(at date: Date = .now) async throws -> StorageChangeHistory {
+        if let observation = diskObservation(at: date) {
+            try await store.recordStorageChangeUpdate(
+                entries: [], states: [], removedPaths: [], observation: observation
+            )
+        }
+        return try await store.storageChangeHistory()
+    }
+
     private func diskObservation(at date: Date) -> DiskSpaceObservation? {
-        let keys: Set<URLResourceKey> = [
-            .volumeTotalCapacityKey,
-            .volumeAvailableCapacityForImportantUsageKey,
-            .volumeAvailableCapacityKey
-        ]
-        guard let values = try? root.resourceValues(forKeys: keys),
-              let total = values.volumeTotalCapacity else { return nil }
-        let available = values.volumeAvailableCapacityForImportantUsage
-            ?? Int64(values.volumeAvailableCapacity ?? 0)
+        let url = URL(fileURLWithPath: root.path, isDirectory: true)
+        guard let volume = try? VolumeScanner(root: url).scan(), volume.totalCapacity > 0 else { return nil }
         return DiskSpaceObservation(
             observedAt: date,
-            totalCapacity: Int64(total),
-            availableCapacity: available
+            totalCapacity: volume.totalCapacity,
+            availableCapacity: volume.availableCapacity
         )
     }
 
@@ -277,7 +284,7 @@ public enum StorageChangeDetector {
         }
         let aggregates = grouped.compactMap { key, values -> StorageChangeEntry? in
             let magnitude = values.reduce(Int64(0)) { $0 + $1.magnitudeBytes }
-            guard magnitude >= threshold else { return nil }
+            guard magnitude >= StorageChangeEntry.directoryDisplayThreshold else { return nil }
             let before = values.reduce(Int64(0)) { $0 + $1.beforeBytes }
             let after = values.reduce(Int64(0)) { $0 + $1.afterBytes }
             return StorageChangeEntry(

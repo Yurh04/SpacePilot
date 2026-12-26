@@ -18,7 +18,7 @@ final class InteractiveHoverCoverageTests: XCTestCase {
             "DeveloperAI/ProjectApprovalBar.swift", "Cleanup/ApplicationCacheView.swift",
             "Cleanup/CleanupCenterView.swift",
             "History/CleanupHistoryView.swift",
-            "Overview/OverviewView.swift", "Settings/SettingsView.swift",
+            "Overview/OverviewView.swift", "Overview/SpaceInsightsView.swift", "Settings/SettingsView.swift",
             "Shared/CleanupConfirmationView.swift", "Shared/FinderReveal.swift",
             "Shared/InspectorDetailView.swift", "Shared/NativeTableDoubleClick.swift",
             "Shared/ScanStatusView.swift", "Shared/StorageItemRow.swift",

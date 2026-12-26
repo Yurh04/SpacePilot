@@ -174,7 +174,6 @@ final class AppModel {
     private var downloadsDirectoryChangeReconciler: FileSystemChangeReconciler?
     private var applicationDirectoryMonitor: FileSystemChangeMonitor?
     private var applicationDirectoryChangeReconciler: FileSystemChangeReconciler?
-    private var storageChangeTracker: StorageChangeTracker?
     private var pendingAutomaticRefreshScope: ScanScope?
     private var refreshCoverageAfterDiskAccessSettings = false
     private let runtime: SpacePilotRuntime?
@@ -707,8 +706,21 @@ final class AppModel {
         } catch {
             errorMessage = error.localizedDescription
         }
+        let tracker = StorageChangeTracker(root: runtime.homeDirectory, store: runtime.store)
+        Task { [weak self] in
+            while self != nil && !Task.isCancelled {
+                do {
+                    let history = try await tracker.sampleCapacity()
+                    guard !Task.isCancelled else { return }
+                    self?.publishStorageChangeHistory(history)
+                } catch {
+                    Self.logger.error("Could not record disk capacity")
+                }
+                do { try await Task.sleep(for: .seconds(900)) } catch { return }
+            }
+        }
         do {
-            try await startStorageMonitoring(runtime: runtime)
+            try await startStorageMonitoring(runtime: runtime, tracker: tracker)
         } catch {
             Self.logger.error(
                 "Could not start storage monitoring: \(error.localizedDescription, privacy: .public)"
@@ -779,7 +791,7 @@ final class AppModel {
     }
 
     private func startStorageMonitoring(
-        runtime: SpacePilotRuntime
+        runtime: SpacePilotRuntime, tracker: StorageChangeTracker
     ) async throws {
         guard fileSystemMonitor == nil else { return }
         let volumeID = FileSystemChangeMonitor.volumeID(
@@ -801,10 +813,6 @@ final class AppModel {
             ignoredRoots: [indexDirectory]
         )
         let store = runtime.store
-        let tracker = StorageChangeTracker(
-            root: runtime.homeDirectory,
-            store: store
-        )
         let logger = Self.logger
         let homeDirectory = runtime.homeDirectory
         let reconciler = FileSystemChangeReconciler(
@@ -841,7 +849,6 @@ final class AppModel {
         }
         fileSystemMonitor = monitor
         fileSystemChangeReconciler = reconciler
-        storageChangeTracker = tracker
         startDownloadedInstallerMonitoring(homeDirectory: runtime.homeDirectory)
         startSystemApplicationsMonitoring()
         if cursor == nil {

@@ -10,6 +10,7 @@ struct OverviewView: View {
     let startScan: () -> Void
     let openCleanupCenter: () -> Void
     let openStorage: () -> Void
+    let openGrowth: () -> Void
     let openRecentChanges: () -> Void
     let openInstallers: () -> Void
     let openApplications: () -> Void
@@ -107,6 +108,9 @@ struct OverviewView: View {
                         .help(L10n.text(.healthyThreshold))
                 }
                 StorageCapacityHeader(projection: snapshot.storage, dashboard: true, openApplications: openApplications)
+                Divider()
+                SpaceGoalRow(total: projection.totalCapacityBytes, available: projection.availableBytes,
+                             candidates: snapshot.safeCleanup.totalBytes, openStorage: openStorage)
             } else {
                 Label(L10n.text(.overviewDiskCapacityUnavailableDescription), systemImage: status.icon)
             }
@@ -227,6 +231,7 @@ struct OverviewView: View {
                 Label(L10n.text(.overviewRecentChangesSummary), systemImage: "clock.arrow.circlepath")
                     .font(.headline)
                 Spacer()
+                Button(L10n.text(.growthSources), action: openGrowth)
                 Button(L10n.text(.overviewViewRecentChanges), action: openRecentChanges).buttonStyle(.link)
             }
             if let changes {

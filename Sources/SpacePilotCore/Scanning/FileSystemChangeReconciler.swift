@@ -7,6 +7,7 @@ public actor FileSystemChangeReconciler {
     private let debounceDuration: Duration
     private let handler: Handler
     private var pendingPaths: [URL] = []
+    private var pendingCreated = Set<String>()
     private var pendingEventID: Int64 = 0
     private var pendingFullInvalidation = false
     private var hasPendingBatch = false
@@ -31,10 +32,13 @@ public actor FileSystemChangeReconciler {
         if pendingFullInvalidation {
             pendingPaths = []
         } else {
-            pendingPaths = ChangedPathReducer.reduce(
-                pendingPaths + batch.changedPaths,
-                within: root
-            )
+            let prefix = root.path + "/"
+            var seen = Set<String>()
+            pendingPaths = (pendingPaths + batch.filePaths).filter { url in
+                let path = url.standardizedFileURL.path
+                return (path == root.path || path.hasPrefix(prefix)) && seen.insert(path).inserted
+            }
+            pendingCreated.formUnion(batch.createdPaths.intersection(seen))
             if pendingPaths.count
                 > FileSystemChangeMonitor.maximumChangedPathsPerBatch {
                 pendingPaths = []
@@ -42,12 +46,14 @@ public actor FileSystemChangeReconciler {
             }
         }
 
-        scheduledFlush?.cancel()
+        // A continuous stream must not postpone the flush indefinitely.
+        guard scheduledFlush == nil else { return }
         let delay = debounceDuration
         scheduledFlush = Task { [weak self] in
             do {
                 try await Task.sleep(for: delay)
-                await self?.flushPending()
+                try Task.checkCancellation()
+                await self?.deliverPending()
             } catch is CancellationError {
                 return
             } catch {
@@ -58,15 +64,22 @@ public actor FileSystemChangeReconciler {
 
     public func flushPending() async {
         scheduledFlush?.cancel()
+        await deliverPending()
+    }
+
+    private func deliverPending() async {
         scheduledFlush = nil
         guard hasPendingBatch else { return }
 
         let batch = FileSystemChangeBatch(
-            changedPaths: pendingPaths,
+            changedPaths: ChangedPathReducer.reduce(pendingPaths, within: root),
             lastEventID: pendingEventID,
-            requiresFullInvalidation: pendingFullInvalidation
+            requiresFullInvalidation: pendingFullInvalidation,
+            filePaths: pendingPaths,
+            createdPaths: pendingCreated
         )
         pendingPaths = []
+        pendingCreated.removeAll()
         pendingEventID = 0
         pendingFullInvalidation = false
         hasPendingBatch = false
@@ -77,6 +90,7 @@ public actor FileSystemChangeReconciler {
         scheduledFlush?.cancel()
         scheduledFlush = nil
         pendingPaths = []
+        pendingCreated.removeAll()
         pendingEventID = 0
         pendingFullInvalidation = false
         hasPendingBatch = false

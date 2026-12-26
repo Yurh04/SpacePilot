@@ -6,6 +6,7 @@ struct AppRootView: View {
     @Bindable var model: AppModel
 
     @State private var requestedApplication: UUID?
+    @State private var growthRange: StorageChangeTimeRange?
 
     private var searchPrompt: String {
         switch model.selection {
@@ -33,6 +34,9 @@ struct AppRootView: View {
             }
         }
         .tint(.blue)
+        .sheet(item: $growthRange) { range in
+            SpaceGrowthView(model: model, range: range)
+        }
         .onChange(of: model.selection) { _, destination in
             model.searchText = ""
             if destination != .applications { requestedApplication = nil }
@@ -95,6 +99,7 @@ struct AppRootView: View {
                     model.storageCategorySelection = .all
                     model.selection = .storage
                 },
+                openGrowth: { growthRange = .week },
                 openRecentChanges: {
                     model.storageItemMode = .recent
                     model.storageCategorySelection = .all
@@ -142,7 +147,8 @@ struct AppRootView: View {
                 mode: $model.storageItemMode,
                 categorySelection: $model.storageCategorySelection,
                 reviewCleanup: model.prepareApplicationCacheCleanup,
-                openApplications: { model.selection = .applications }
+                openApplications: { model.selection = .applications },
+                openGrowth: { growthRange = $0 }
             )
         case .applications:
             ApplicationsView(

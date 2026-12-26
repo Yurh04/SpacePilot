@@ -490,6 +490,25 @@ public actor SQLiteIndexStore: SnapshotStoring {
         }
     }
 
+    func storageChangeStates(paths: [String]) throws -> [String: StorageChangeFileState] {
+        guard !paths.isEmpty else { return [:] }
+        return try connection.statement(
+            "SELECT payload FROM storage_change_states WHERE path = ?;"
+        ) { statement in
+            var result: [String: StorageChangeFileState] = [:]
+            for path in paths {
+                try connection.bind(path, to: 1, in: statement)
+                if try connection.step(statement) == SQLITE_ROW {
+                    result[path] = try decoder.decode(
+                        StorageChangeFileState.self, from: connection.blob(at: 0, in: statement)
+                    )
+                }
+                try connection.reset(statement)
+            }
+            return result
+        }
+    }
+
     public func storageChangeStates() throws -> [String: StorageChangeFileState] {
         try connection.statement(
             "SELECT path, payload FROM storage_change_states;"
@@ -577,6 +596,12 @@ public actor SQLiteIndexStore: SnapshotStoring {
             }
             try connection.statement(
                 "DELETE FROM disk_space_observations WHERE observed_at < ?;"
+            ) { statement in
+                try connection.bind(cutoff, to: 1, in: statement)
+                try connection.stepDone(statement)
+            }
+            try connection.statement(
+                "DELETE FROM storage_change_gaps WHERE ended_at < ?;"
             ) { statement in
                 try connection.bind(cutoff, to: 1, in: statement)
                 try connection.stepDone(statement)
@@ -704,7 +729,11 @@ public actor SQLiteIndexStore: SnapshotStoring {
                     from: connection.blob(at: 0, in: statement)
                 )
             }
-            guard let previous else { return entry }
+            guard let previous, previous.observedAt <= entry.observedAt,
+                  previous.isAggregated == entry.isAggregated,
+                  previous.ownerName == entry.ownerName,
+                  previous.category == entry.category,
+                  previous.isAggregated || previous.afterBytes == entry.beforeBytes else { return entry }
 
             let isAggregate = previous.isAggregated || entry.isAggregated
             let before: Int64

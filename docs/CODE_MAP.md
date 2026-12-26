@@ -23,6 +23,7 @@
 | 过期诊断日志与崩溃报告 | `Sources/SpacePilotCore/Scanning/StaleDiagnosticScanner.swift` | `StaleDiagnosticScannerTests.swift`、`ScanCoordinatorTests.swift` |
 | 已安装应用缓存扫描 | `Sources/SpacePilotCore/Scanning/ApplicationCacheScanner.swift` | `ApplicationCacheScannerTests.swift` |
 | 磁盘、开发工具缓存与模拟器清单 | `VolumeScanner.swift`、`DeveloperStorageScanner.swift`、`Models/DeveloperStorageMetadata.swift` | 同名扫描器测试、`DeveloperStorageCleanupPolicyTests.swift` |
+| 增长来源、忽略与空间目标 | `Models/SpaceInsights.swift`、`Views/Overview/SpaceInsightsView.swift` | `SpaceInsightsTests.swift`、`SidebarRuntimeLayoutTests.swift` |
 | FSEvents、变化合并和最近空间变化 | `FileSystemChangeMonitor.swift`、`FileSystemChangeReconciler.swift`、`StorageChangeTracker.swift` | `FileSystemChangeMonitorTests.swift`、`StorageChangeTrackerTests.swift` |
 | SQLite 快照、索引和统计 | `Sources/SpacePilotCore/Persistence/SQLiteIndexStore.swift`、`IndexSchema.swift` | `SQLiteIndexStoreTests.swift` |
 | 快照、所有权和变化历史模型 | `Models/ScanSnapshot.swift`、`ScannedItem.swift`、`StorageIntelligence.swift`、`StorageChangeHistory.swift` | `ModelAggregationTests.swift`、`StorageChangeHistoryTests.swift` |

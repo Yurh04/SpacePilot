@@ -1,6 +1,198 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ui.growthUnavailable": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Fewer than two comparable samples" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "缺少可对比的采样" } }
+      }
+    },
+    "ui.growthRecording": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Only metadata is recorded. Files of 100 MiB or more appear individually. Smaller changes are grouped from 4 MiB per folder and type in each batch." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅记录元数据。单项变化达到 100 MiB 时单独显示，较小变化在同一批次内按文件夹和类型汇总，达到 4 MiB 后显示。" } }
+      }
+    },
+    "ui.growthMore": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Show more" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "显示更多" } }
+      }
+    },
+    "ui.growthMissing": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This location is no longer accessible." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "该位置已不存在或无法访问。" } }
+      }
+    },
+    "ui.growthHidden": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "All sources are hidden" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "所有来源已隐藏" } }
+      }
+    },
+    "ui.growthIgnoreNote": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hides sources in this ranking only. Totals, history and cleanup suggestions are unchanged." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅在此排行中隐藏来源，统计总量、历史与清理建议保持不变。" } }
+      }
+    },
+    "ui.growthRestore": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Restore" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "恢复" } }
+      }
+    },
+    "ui.growthIgnored": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Ignored sources" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已忽略来源" } }
+      }
+    },
+    "ui.growthIgnore": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Ignore" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "忽略" } }
+      }
+    },
+    "ui.growthAggregate": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Folder total" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "目录汇总" } }
+      }
+    },
+    "ui.growthEstimate": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Estimated" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "估算" } }
+      }
+    },
+    "ui.growthFolder": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Folder" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "文件夹" } }
+      }
+    },
+    "ui.growthProject": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Approved project" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已批准项目" } }
+      }
+    },
+    "ui.growthMatched": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "App ID" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "应用标识" } }
+      }
+    },
+    "ui.growthEmpty": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No recorded growth in this period" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这段时间没有记录到增长" } }
+      }
+    },
+    "ui.growthPartial": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Partial history. Samples are taken about every 15 minutes while running." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "时段记录不完整。运行期间约每 15 分钟采样一次。" } }
+      }
+    },
+    "ui.growthGap": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Event history has gaps. A full scan can reset the baseline but cannot reconstruct the past." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "事件记录有缺口。完整扫描可校准基线，无法补回过去的事件。" } }
+      }
+    },
+    "ui.growthScope": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "All categories in the home folder. New files without a baseline are estimates. Deletions are excluded." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "涵盖用户目录下所有类别。缺少基线的新增项按估算计入，未扣除删除量。" } }
+      }
+    },
+    "ui.growthSamples": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Disk samples" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "磁盘采样" } }
+      }
+    },
+    "ui.growthTotal": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Recorded additions and growth" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "记录到的新增与变大" } }
+      }
+    },
+    "ui.growthSources": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Growth sources" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "增长来源" } }
+      }
+    },
+    "ui.goalLimit": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Whole GB, up to" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请输入正整数，最大值为" } }
+      }
+    },
+    "ui.goalHint": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Based on the last scan. Moving items to Trash may not immediately free space. Check History for measured changes." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "按上次扫描计算。移到废纸篓后空间可能不会立即释放，实测变化见清理历史。" } }
+      }
+    },
+    "ui.goalCovered": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Estimates cover the gap" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "建议项估算可覆盖缺口" } }
+      }
+    },
+    "ui.goalAfter": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "If all estimates are recovered, still needed" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "若建议项全部释放，预计还差" } }
+      }
+    },
+    "ui.goalShort": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Still needed" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "还差" } }
+      }
+    },
+    "ui.goalReached": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Goal reached" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已达标" } }
+      }
+    },
+    "ui.goalSave": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Save" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "保存" } }
+      }
+    },
+    "ui.goalCustom": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Custom target (GB)" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义目标（GB）" } }
+      }
+    },
+    "ui.goalDefault": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep 20% free" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "保留 20% 可用空间" } }
+      }
+    },
+    "ui.changeGoal": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Edit goal" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "调整目标" } }
+      }
+    },
+    "ui.spaceGoal": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free space goal" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "可用空间目标" } }
+      }
+    },
     "ui.standaloneHint": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Commands included with an AI agent are listed under that agent." } },
