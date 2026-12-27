@@ -8,6 +8,26 @@ enum L10n {
         static let appContainerUnavailable = Self(key: "ui.appContainerUnavailable", english: "Container unavailable")
         static let appUpdateSize = Self(key: "ui.appUpdateSize", english: "Update size")
         static let appContainerHelp = Self(key: "ui.appContainerHelp", english: "Read app containers again. macOS may ask for permission. Previous results are kept if access fails.")
+        static let wxBreakdown = Self(key: "ui.wxBreakdown", english: "Data breakdown")
+        static let wxTitle = Self(key: "ui.wxTitle", english: "WeChat data")
+        static let wxScope = Self(key: "ui.wxScope", english: "Main container only · Disk usage")
+        static let wxNote = Self(key: "ui.wxNote", english: "Read-only estimates by directory. Attachments may include images or other media. No message contents are read.")
+        static let wxStart = Self(key: "ui.wxStart", english: "Analyze container")
+        static let wxRead = Self(key: "ui.wxRead", english: "Directories read")
+        static let wxReused = Self(key: "ui.wxReused", english: "Directories reused")
+        static let wxAt = Self(key: "ui.wxAt", english: "Measured")
+        static let wxAttachments = Self(key: "ui.wxAttachments", english: "Message attachments")
+        static let wxVideo = Self(key: "ui.wxVideo", english: "Video")
+        static let wxFiles = Self(key: "ui.wxFiles", english: "Sent and received files")
+        static let wxImages = Self(key: "ui.wxImages", english: "Images")
+        static let wxAudio = Self(key: "ui.wxAudio", english: "Audio")
+        static let wxDatabase = Self(key: "ui.wxDatabase", english: "Databases")
+        static let wxCache = Self(key: "ui.wxCache", english: "Cache")
+        static let wxTemporary = Self(key: "ui.wxTemporary", english: "Temporary data")
+        static let wxOther = Self(key: "ui.wxOther", english: "Other data")
+        static let wxEmpty = Self(key: "ui.wxEmpty", english: "No data in this container")
+        static let wxMissing = Self(key: "ui.wxMissing", english: "No verified main container found")
+        static let wxRebuild = Self(key: "ui.wxRebuild", english: "Recalculate all")
         static let appAnalysisQueued = Self(key: "ui.appAnalysisQueued", english: "Analysis queued")
         static let appAccessPending = Self(key: "ui.appAccessPending", english: "Waiting for system access")
         static let appAnalysisRetry = Self(key: "ui.appAnalysisRetry", english: "Retry")
@@ -397,6 +417,26 @@ enum L10n {
         "ui.appContainerUnavailable",
         "ui.appUpdateSize",
         "ui.appContainerHelp",
+        "ui.wxBreakdown",
+        "ui.wxTitle",
+        "ui.wxScope",
+        "ui.wxNote",
+        "ui.wxStart",
+        "ui.wxRead",
+        "ui.wxReused",
+        "ui.wxAt",
+        "ui.wxAttachments",
+        "ui.wxVideo",
+        "ui.wxFiles",
+        "ui.wxImages",
+        "ui.wxAudio",
+        "ui.wxDatabase",
+        "ui.wxCache",
+        "ui.wxTemporary",
+        "ui.wxOther",
+        "ui.wxEmpty",
+        "ui.wxMissing",
+        "ui.wxRebuild",
         "ui.appAnalysisQueued",
         "ui.appAccessPending",
         "ui.appAnalysisRetry",

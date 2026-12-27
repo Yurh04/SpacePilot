@@ -31,6 +31,126 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "重新读取应用容器，macOS 可能请求授权。无法访问时保留已有结果。" } }
       }
     },
+    "ui.wxBreakdown": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Data breakdown" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "数据分类" } }
+      }
+    },
+    "ui.wxTitle": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "WeChat data" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "微信数据" } }
+      }
+    },
+    "ui.wxScope": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Main container only · Disk usage" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅统计微信主容器 · 磁盘占用" } }
+      }
+    },
+    "ui.wxNote": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Read-only estimates by directory. Attachments may include images or other media. No message contents are read." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "按目录用途分类，仅供查看。消息附件可能包含图片等媒体，不读取聊天正文。" } }
+      }
+    },
+    "ui.wxStart": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Analyze container" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "分析主容器" } }
+      }
+    },
+    "ui.wxRead": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Directories read" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "本次读取目录" } }
+      }
+    },
+    "ui.wxReused": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Directories reused" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "复用目录" } }
+      }
+    },
+    "ui.wxAt": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Measured" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "统计时间" } }
+      }
+    },
+    "ui.wxAttachments": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Message attachments" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "消息附件" } }
+      }
+    },
+    "ui.wxVideo": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Video" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "视频" } }
+      }
+    },
+    "ui.wxFiles": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Sent and received files" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "收发文件" } }
+      }
+    },
+    "ui.wxImages": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Images" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "图片" } }
+      }
+    },
+    "ui.wxAudio": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Audio" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "音频" } }
+      }
+    },
+    "ui.wxDatabase": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Databases" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "数据库" } }
+      }
+    },
+    "ui.wxCache": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Cache" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "缓存" } }
+      }
+    },
+    "ui.wxTemporary": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Temporary data" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "临时数据" } }
+      }
+    },
+    "ui.wxOther": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Other data" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "其他数据" } }
+      }
+    },
+    "ui.wxEmpty": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No data in this container" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "主容器内暂无数据" } }
+      }
+    },
+    "ui.wxMissing": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No verified main container found" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "未找到可验证的微信主容器" } }
+      }
+    },
+    "ui.wxRebuild": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Recalculate all" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "完整重算" } }
+      }
+    },
     "ui.appAnalysisQueued": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Analysis queued" } },

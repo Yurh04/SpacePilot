@@ -1,6 +1,7 @@
 import Foundation
 
 public struct ApplicationDetailAnalysis: Sendable {
+    public let weChatBreakdown: WeChatBreakdown?
     public let applicationID: UUID
     public let applicationLogicalSize: Int64?
     public let items: [ScannedItem]
@@ -10,8 +11,10 @@ public struct ApplicationDetailAnalysis: Sendable {
         applicationID: UUID,
         applicationLogicalSize: Int64? = nil,
         items: [ScannedItem],
-        associations: [ArtifactAssociation]
+        associations: [ArtifactAssociation],
+        weChatBreakdown: WeChatBreakdown? = nil
     ) {
+        self.weChatBreakdown = weChatBreakdown
         self.applicationID = applicationID
         self.applicationLogicalSize = applicationLogicalSize
         self.items = items
@@ -66,7 +69,8 @@ public struct ApplicationDetailAnalyzer: Sendable {
         homeDirectory: URL,
         indexedItems: [ScannedItem] = [],
         indexedAIApplications: [AIApplicationRecord] = [],
-        containerPolicy: ContainerReadPolicy = .useCache
+        containerPolicy: ContainerReadPolicy = .useCache,
+        weChatIndex: WeChatDirectoryIndex? = nil
     ) async throws -> ApplicationDetailAnalysis {
         try Task.checkCancellation()
         let identity: ApplicationIdentity
@@ -89,7 +93,10 @@ public struct ApplicationDetailAnalyzer: Sendable {
         // Spotlight does not depend on the directory walk. Merge in the same
         // order as before, and cancel the sibling lookup if this analysis exits.
         async let spotlight = spotlightCandidates(for: application, identity: identity, homeDirectory: homeDirectory)
-        let sizes = ApplicationContainerSizes(homeDirectory: homeDirectory, stats: directoryStats, policy: containerPolicy)
+        let read = application.bundleIdentifier == WeChatBreakdown.bundleID && containerPolicy.isManual
+            ? weChatIndex.map(WeChatRead.init) : nil
+        let sizes = ApplicationContainerSizes(homeDirectory: homeDirectory, stats: directoryStats,
+                                              policy: containerPolicy, weChat: read)
         let standardResolution = try await ApplicationArtifactResolver(
             directoryStats: sizes, sizeResolver: sizes, maximumConcurrentSizeCalculations: 4
         ).resolve(
@@ -244,12 +251,15 @@ public struct ApplicationDetailAnalyzer: Sendable {
                 ownership: .shared
             ))
         }
+        let breakdown = await read?.breakdown
+        if read != nil && breakdown == nil { throw ContainerReadIssue.missingContainer }
         let bundleSize = try ApplicationBundleSizeReader.sizes(of: application.url)
         return ApplicationDetailAnalysis(
             applicationID: application.id,
             applicationLogicalSize: bundleSize.logical,
             items: items,
-            associations: associations
+            associations: associations,
+            weChatBreakdown: breakdown
         )
     }
 

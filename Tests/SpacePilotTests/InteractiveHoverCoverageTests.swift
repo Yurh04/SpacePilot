@@ -7,7 +7,7 @@ final class InteractiveHoverCoverageTests: XCTestCase {
     func testEveryClickableViewFileIsInTheAuditInventory() throws {
         let audited: Set<String> = [
             "AppRootView.swift", "SidebarView.swift",
-            "Applications/ApplicationsView.swift",
+            "Applications/ApplicationsView.swift", "Applications/WeChatBreakdownButton.swift",
             "DeveloperAI/AIAgentDetailView.swift", "DeveloperAI/AIApplicationDetailView.swift",
             "DeveloperAI/AIManagementOverviewView.swift", "DeveloperAI/AIUpdateActionBar.swift",
             "DeveloperAI/AIUpdateConfirmSheet.swift", "DeveloperAI/CLIToolsView.swift",
@@ -41,7 +41,7 @@ final class InteractiveHoverCoverageTests: XCTestCase {
     }
 
     func testTopLevelNativeControlsAndContainersStayUndecorated() throws {
-        for path in ["AppRootView.swift", "SidebarView.swift", "Overview/OverviewView.swift"] {
+        for path in ["AppRootView.swift", "SidebarView.swift", "Overview/OverviewView.swift", "Applications/WeChatBreakdownButton.swift"] {
             assertNoHover(try source(path), path: path)
         }
         let overview = try source("Overview/OverviewView.swift")

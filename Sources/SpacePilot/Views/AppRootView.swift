@@ -162,9 +162,11 @@ struct AppRootView: View {
                 applicationAnalysisDates: model.applicationAnalysisDates,
                 timedOutApplicationIDs: model.timedOutApplicationIDs,
                 containerIssues: model.containerIssues,
+                weChatReports: model.weChatReports,
                 pendingContainerReads: model.pendingContainerReads,
                 analyze: model.analyzeApplication,
                 retryAnalysis: model.retryAnalysis,
+                rebuildContainer: model.rebuildContainer,
                 uninstall: model.prepareUninstall,
                 reset: model.prepareReset
             )

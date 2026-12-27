@@ -4,9 +4,13 @@ public enum ContainerReadPolicy: Sendable {
     case useCache
     case cachedOnly
     case refresh
+    case rebuild
+
+    public var isManual: Bool { self == .refresh || self == .rebuild }
 }
 
 public enum ContainerReadIssue: Error, Sendable {
+    case missingContainer
     case needsRefresh
     case inaccessible
 }
@@ -18,6 +22,7 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
     let homeDirectory: URL
     let stats: (any DirectoryStatProviding)?
     let policy: ContainerReadPolicy
+    var weChat: WeChatRead? = nil
 
     private func isContainer(_ url: URL) -> Bool {
         let library = homeDirectory.appending(path: "Library", directoryHint: .isDirectory)
@@ -29,7 +34,7 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
     }
 
     func cachedDirectoryStat(at url: URL) async throws -> DirectoryStat? {
-        if policy == .refresh, isContainer(url) { return nil }
+        if policy.isManual, isContainer(url) { return nil }
         guard let stat = try await stats?.cachedDirectoryStat(at: url), !stat.isDirty else { return nil }
         return stat
     }
@@ -45,7 +50,11 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
             guard values.isSymbolicLink == false else { throw ContainerReadIssue.inaccessible }
             if values.isRegularFile == true { return try Self.fileSize(values) }
             guard values.isDirectory == true else { throw ContainerReadIssue.inaccessible }
-            return try await Self.measure(url)
+            if let weChat, url.standardizedFileURL.path == homeDirectory
+                .appending(path: "Library/Containers/" + WeChatBreakdown.bundleID).standardizedFileURL.path {
+                return try await weChat.measure(url, rebuild: policy == .rebuild)
+            }
+            return try await Self.measure(url).size
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -55,44 +64,75 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
         }
     }
 
-    private struct Partial: Sendable {
-        var logical: Int64 = 0
-        var allocated: Int64 = 0
-        var children: [URL] = []
-        var links: [String: ApplicationArtifactSize] = [:]
-    }
-
-    /// Split a single large container across workers. Batch small directories
-    /// and merge multiply-linked files across workers only once per container.
-    private static func measure(_ root: URL) async throws -> ApplicationArtifactSize {
-        try await withThrowingTaskGroup(of: Partial.self) { group in
+    /// Only an explicit WeChat measurement supplies a directory index.
+    /// Merge reused and new shallow listings through the same accounting path.
+    static func measure(_ root: URL, previous: [String: ContainerDirectory]? = nil) async throws -> ContainerMeasurement {
+        try await withThrowingTaskGroup(of: [ContainerDirectory].self) { group in
             let limit = 4
-            var pending = [root]
+            let rootPath = root.standardizedFileURL.path
+            var pending = [rootPath]
             var active = 0
             var logical: Int64 = 0
             var allocated: Int64 = 0
-            var links = Set<String>()
+            var directories = [String: ContainerDirectory]()
+            var totals = [WeChatCategory: Int64]()
+            var links = [String: (WeChatCategory, ApplicationArtifactSize)]()
+            var reused = 0
+            var enumerated = 0
+
+            func merge(_ entry: ContainerDirectory) {
+                logical += entry.logical
+                allocated += entry.allocated
+                pending += entry.children
+                var category = WeChatCategory.other
+                if previous != nil {
+                    directories[entry.path] = entry
+                    category = .classify(String(entry.path.dropFirst(rootPath.count)))
+                    totals[category, default: 0] += entry.allocated
+                }
+                for (id, size) in entry.links {
+                    // Stable attribution independent of worker completion order.
+                    if let existing = links[id], existing.0.rawValue <= category.rawValue { continue }
+                    links[id] = (category, size)
+                }
+            }
+
             while !pending.isEmpty || active > 0 {
                 try Task.checkCancellation()
                 while active < limit && !pending.isEmpty {
+                    try Task.checkCancellation()
                     let count = min(16, max(1, pending.count / (limit - active)))
-                    let batch = Array(pending.suffix(count))
+                    let candidates = Array(pending.suffix(count))
                     pending.removeLast(count)
-                    group.addTask(executorPreference: ContainerIOExecutor.shared) { try read(batch) }
+                    let batch = candidates.filter { path in
+                        guard let cached = previous?[path], cached.links.isEmpty else { return true }
+                        reused += 1
+                        merge(cached)
+                        return false
+                    }
+                    guard !batch.isEmpty else { continue }
+                    enumerated += batch.count
+                    group.addTask(executorPreference: ContainerIOExecutor.shared) { try batch.map(read) }
                     active += 1
                 }
                 guard let result = try await group.next() else { break }
                 active -= 1
-                logical += result.logical
-                allocated += result.allocated
-                pending += result.children
-                for (id, size) in result.links where links.insert(id).inserted {
-                    logical += size.logical
-                    allocated += size.allocated
-                }
+                for entry in result { merge(entry) }
             }
             try Task.checkCancellation()
-            return ApplicationArtifactSize(logical: logical, allocated: allocated)
+            for (category, size) in links.values {
+                logical += size.logical
+                allocated += size.allocated
+                totals[category, default: 0] += size.allocated
+            }
+            return ContainerMeasurement(
+                size: ApplicationArtifactSize(logical: logical, allocated: allocated),
+                breakdown: previous == nil ? nil : WeChatBreakdown(
+                    allocated: totals, readDirectories: enumerated,
+                    reusedDirectories: reused, measuredAt: .now
+                ),
+                directories: directories
+            )
         }
     }
 
@@ -108,27 +148,26 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
         return ApplicationArtifactSize(logical: Int64(logical), allocated: Int64(allocated))
     }
 
-    private static func read(_ batch: [URL]) throws -> Partial {
-        var result = Partial()
-        for directory in batch {
-            try Task.checkCancellation()
-            let children = try list(directory)
-            for (index, child) in children.enumerated() {
-                if index.isMultiple(of: 128) { try Task.checkCancellation() }
-                let values = try child.resourceValues(forKeys: keys)
-                guard values.isSymbolicLink == false else { continue }
-                if values.isDirectory == true {
-                    result.children.append(child)
-                    continue
-                }
-                guard values.isRegularFile == true else { continue }
-                let size = try fileSize(values)
-                if values.linkCount != 1, let id = values.fileResourceIdentifier {
-                    result.links[String(describing: id)] = size
-                } else {
-                    result.logical += size.logical
-                    result.allocated += size.allocated
-                }
+    private static func read(_ path: String) throws -> ContainerDirectory {
+        var result = ContainerDirectory(path: path)
+        let directory = URL(fileURLWithPath: path, isDirectory: true)
+        try Task.checkCancellation()
+        let children = try list(directory)
+        for (index, child) in children.enumerated() {
+            if index.isMultiple(of: 128) { try Task.checkCancellation() }
+            let values = try child.resourceValues(forKeys: keys)
+            guard values.isSymbolicLink == false else { continue }
+            if values.isDirectory == true {
+                result.children.append(path + "/" + child.lastPathComponent)
+                continue
+            }
+            guard values.isRegularFile == true else { continue }
+            let size = try fileSize(values)
+            if values.linkCount != 1, let id = values.fileResourceIdentifier {
+                result.links[String(describing: id)] = size
+            } else {
+                result.logical += size.logical
+                result.allocated += size.allocated
             }
         }
         return result

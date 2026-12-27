@@ -74,12 +74,13 @@ final class AppModel {
     @ObservationIgnored var manualAnalysisTimeout: Duration = .seconds(60)
     @ObservationIgnored var automaticAnalysisTimeout: Duration = .seconds(5)
     @ObservationIgnored var analyzeDetails: @Sendable (SpacePilotRuntime, ApplicationRecord, ScanSnapshot, ContainerReadPolicy) async throws -> ApplicationDetailAnalysis = {
-        runtime, application, snapshot, policy in
+        [index = WeChatDirectoryIndex()] runtime, application, snapshot, policy in
         try await ApplicationDetailAnalyzer(directoryStats: runtime.store, cache: runtime.store).analyze(
             application: application, homeDirectory: runtime.homeDirectory,
-            indexedItems: snapshot.items, indexedAIApplications: snapshot.aiApplications, containerPolicy: policy
+            indexedItems: snapshot.items, indexedAIApplications: snapshot.aiApplications, containerPolicy: policy, weChatIndex: index
         )
     }
+    private(set) var weChatReports: [UUID: WeChatBreakdown] = [:]
     var applicationAnalysisDates: [UUID: Date] = [:]
     /// Read-only projection of discovered AI tools/assets for the future
     /// management UI. Never mutated by discovery directly; only replaced whole.
@@ -567,6 +568,10 @@ final class AppModel {
         startDetailAnalysis(projection, policy: .cachedOnly)
     }
 
+    func rebuildContainer(_ projection: ApplicationProjection) {
+        startDetailAnalysis(projection, policy: .rebuild)
+    }
+
     func retryAnalysis(_ projection: ApplicationProjection) {
         startDetailAnalysis(projection, policy: .refresh)
     }
@@ -590,8 +595,8 @@ final class AppModel {
         applicationAnalysisTask?.cancel()
         analysisGeneration += 1
         let generation = analysisGeneration
-        let timeout = policy == .refresh ? manualAnalysisTimeout : automaticAnalysisTimeout
-        if policy == .refresh { pendingContainerReads.insert(projection.id) }
+        let timeout = policy.isManual ? manualAnalysisTimeout : automaticAnalysisTimeout
+        if policy.isManual { pendingContainerReads.insert(projection.id) }
         containerIssues.removeValue(forKey: projection.id)
         timedOutApplicationIDs.remove(projection.id)
         analyzingApplicationID = projection.id
@@ -615,7 +620,7 @@ final class AppModel {
             // Allow a new manual read only once the previous one has unwound.
             defer {
                 deadline.cancel()
-                if policy == .refresh { pendingContainerReads.remove(application.id) }
+                if policy.isManual { pendingContainerReads.remove(application.id) }
             }
             do {
                 let analysis = try await analyzeDetails(runtime, application, currentSnapshot, policy)
@@ -631,6 +636,9 @@ final class AppModel {
                 try await runtime.store.save(snapshot: updated)
                 guard !Task.isCancelled, analysisGeneration == generation,
                       latestSnapshot?.id == snapshotID else { throw CancellationError() }
+                if application.bundleIdentifier == WeChatBreakdown.bundleID, policy.isManual {
+                    weChatReports[application.id] = analysis.weChatBreakdown
+                }
                 analyzedApplicationIDs.insert(application.id)
                 applicationAnalysisDates[application.id] = .now
                 apply(snapshot: updated)

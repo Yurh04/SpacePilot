@@ -57,9 +57,11 @@ struct ApplicationsView: View {
     let applicationAnalysisDates: [UUID: Date]
     let timedOutApplicationIDs: Set<UUID>
     let containerIssues: [UUID: ContainerReadIssue]
+    let weChatReports: [UUID: WeChatBreakdown]
     let pendingContainerReads: Set<UUID>
     let analyze: (ApplicationProjection) -> Void
     let retryAnalysis: (ApplicationProjection) -> Void
+    let rebuildContainer: (ApplicationProjection) -> Void
     let uninstall: (ApplicationProjection) -> Void
     let reset: (ApplicationProjection) -> Void
     @State private var selectedApplicationID: UUID?
@@ -96,8 +98,10 @@ struct ApplicationsView: View {
                         analysisCompletedAt: applicationAnalysisDates[application.id],
                         timedOut: timedOutApplicationIDs.contains(application.id),
                         containerIssue: containerIssues[application.id],
+                        breakdown: weChatReports[application.id],
                         refreshingContainers: pendingContainerReads.contains(application.id),
                         retryAnalysis: { retryAnalysis(application) },
+                        rebuildContainer: { rebuildContainer(application) },
                         searchText: relatedFileSearchText,
                         uninstall: { uninstall(application) },
                         reset: { reset(application) }
@@ -292,8 +296,10 @@ private struct ApplicationDetail: View {
     let analysisCompletedAt: Date?
     let timedOut: Bool
     let containerIssue: ContainerReadIssue?
+    let breakdown: WeChatBreakdown?
     let refreshingContainers: Bool
     let retryAnalysis: () -> Void
+    let rebuildContainer: () -> Void
     let searchText: String
     let uninstall: () -> Void
     let reset: () -> Void
@@ -346,8 +352,15 @@ private struct ApplicationDetail: View {
                             .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.trailing, 46)
+                    if application.bundleIdentifier == WeChatBreakdown.bundleID {
+                        WeChatBreakdownButton(
+                            report: breakdown, reading: isAnalyzing, pending: refreshingContainers,
+                            timedOut: timedOut, issue: containerIssue, refresh: retryAnalysis,
+                            rebuild: rebuildContainer
+                        )
+                    }
                 }
+                .padding(.trailing, 46)
                 .onDoubleClickRevealInFinder(application.url)
                 .interactiveHover(cornerRadius: 8)
 
@@ -462,7 +475,7 @@ private struct ApplicationDetail: View {
                 .help(L10n.text(.appContainerHelp))
         } else if let containerIssue {
             HStack(spacing: 6) {
-                Label(L10n.text(containerIssue == .needsRefresh ? .appContainerPending : .appContainerUnavailable),
+                Label(L10n.text(containerIssue == .missingContainer ? .wxMissing : containerIssue == .needsRefresh ? .appContainerPending : .appContainerUnavailable),
                       systemImage: "lock")
                     .foregroundStyle(.secondary)
                 Button(L10n.text(.appUpdateSize), action: retryAnalysis).buttonStyle(.link)

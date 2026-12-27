@@ -3,6 +3,38 @@ import XCTest
 @testable import SpacePilotCore
 
 final class ApplicationDetailAnalyzerTests: XCTestCase {
+    func testWeChatBreakdownMatchesOnlyMainContainerAndPreservesSensitiveRisk() async throws {
+        let bundle = WeChatBreakdown.bundleID
+        let root = "Library/Containers/" + bundle
+        let home = try TemporaryTree(files: [
+            root + "/Data/Documents/xwechat_files/account/msg/video/clip": 16384,
+            root + "/Data/Documents/xwechat_files/account/db_storage/db": 8192,
+            "Library/Caches/" + bundle + "/outside": 32768
+        ])
+        let built = try TestAppBuilder.make(name: "Renamed", bundleID: bundle, version: "4", executableBytes: 16)
+        let app = ApplicationRecord(name: "Renamed", bundleIdentifier: bundle, version: "4",
+                                    url: built.appURL, executableURL: nil, allocatedSize: 16)
+        let identity = ApplicationIdentity(applicationID: app.id, mainBundleIdentifier: bundle,
+                                           componentBundleIdentifiers: [], teamIdentifier: nil, applicationGroups: [])
+        let analyzer = ApplicationDetailAnalyzer(
+            identityReader: FixedApplicationIdentityReader(identity: identity),
+            spotlightFinder: SpotlightApplicationCandidateFinder(query: FixedSpotlightCandidateQuery(urls: [])),
+            volatileFinder: ApplicationVolatileArtifactFinder(temporaryDirectory: home.url.appending(path: "Temporary/T"))
+        )
+        let index = WeChatDirectoryIndex()
+        let result = try await analyzer.analyze(application: app, homeDirectory: home.url,
+                                                containerPolicy: .refresh, weChatIndex: index)
+        let report = try XCTUnwrap(result.weChatBreakdown)
+        let item = try XCTUnwrap(result.items.first { $0.url.path.hasSuffix(root) })
+        XCTAssertEqual(report.total, item.allocatedSize)
+        XCTAssertEqual(item.logicalSize, 24576)
+        XCTAssertEqual(item.risk, .sensitive)
+        XCTAssertNil(report.allocated[.cache])
+        XCTAssertGreaterThan(report.allocated[.video] ?? 0, 0)
+        XCTAssertGreaterThan(report.allocated[.database] ?? 0, 0)
+        XCTAssertFalse(result.items.contains { $0.url.path.contains("/xwechat_files/") })
+    }
+
     func testXcodeDeveloperDataIsIncludedWithoutClaimingSharedSimulatorStorage() async throws {
         let home = try TemporaryTree(files: [
             "Library/Developer/Xcode/iOS DeviceSupport/Device/Symbols/data": 101,

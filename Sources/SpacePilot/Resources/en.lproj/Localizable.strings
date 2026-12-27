@@ -608,3 +608,43 @@
 "ui.appAccessPending" = "Waiting for system access";
 
 "ui.appAnalysisQueued" = "Analysis queued";
+
+"ui.wxBreakdown" = "Data breakdown";
+
+"ui.wxTitle" = "WeChat data";
+
+"ui.wxScope" = "Main container only · Disk usage";
+
+"ui.wxNote" = "Read-only estimates by directory. Attachments may include images or other media. No message contents are read.";
+
+"ui.wxStart" = "Analyze container";
+
+"ui.wxRead" = "Directories read";
+
+"ui.wxReused" = "Directories reused";
+
+"ui.wxAt" = "Measured";
+
+"ui.wxAttachments" = "Message attachments";
+
+"ui.wxVideo" = "Video";
+
+"ui.wxFiles" = "Sent and received files";
+
+"ui.wxImages" = "Images";
+
+"ui.wxAudio" = "Audio";
+
+"ui.wxDatabase" = "Databases";
+
+"ui.wxCache" = "Cache";
+
+"ui.wxTemporary" = "Temporary data";
+
+"ui.wxOther" = "Other data";
+
+"ui.wxEmpty" = "No data in this container";
+
+"ui.wxMissing" = "No verified main container found";
+
+"ui.wxRebuild" = "Recalculate all";

@@ -608,3 +608,43 @@
 "ui.appAccessPending" = "等待系统访问，已保留原结果";
 
 "ui.appAnalysisQueued" = "等待分析";
+
+"ui.wxBreakdown" = "数据分类";
+
+"ui.wxTitle" = "微信数据";
+
+"ui.wxScope" = "仅统计微信主容器 · 磁盘占用";
+
+"ui.wxNote" = "按目录用途分类，仅供查看。消息附件可能包含图片等媒体，不读取聊天正文。";
+
+"ui.wxStart" = "分析主容器";
+
+"ui.wxRead" = "本次读取目录";
+
+"ui.wxReused" = "复用目录";
+
+"ui.wxAt" = "统计时间";
+
+"ui.wxAttachments" = "消息附件";
+
+"ui.wxVideo" = "视频";
+
+"ui.wxFiles" = "收发文件";
+
+"ui.wxImages" = "图片";
+
+"ui.wxAudio" = "音频";
+
+"ui.wxDatabase" = "数据库";
+
+"ui.wxCache" = "缓存";
+
+"ui.wxTemporary" = "临时数据";
+
+"ui.wxOther" = "其他数据";
+
+"ui.wxEmpty" = "主容器内暂无数据";
+
+"ui.wxMissing" = "未找到可验证的微信主容器";
+
+"ui.wxRebuild" = "完整重算";

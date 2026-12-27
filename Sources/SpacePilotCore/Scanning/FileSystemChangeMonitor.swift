@@ -254,6 +254,15 @@ public final class FileSystemChangeMonitor: @unchecked Sendable {
             : Int64(startingID)
     }
 
+    /// Call from the background index worker, never the callback queue.
+    func flushPendingEvents() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let stream, DispatchQueue.getSpecific(key: queueKey) == nil else { return }
+        FSEventStreamFlushSync(stream)
+        queue.sync {}
+    }
+
     public func stop() {
         lock.lock()
         defer { lock.unlock() }
