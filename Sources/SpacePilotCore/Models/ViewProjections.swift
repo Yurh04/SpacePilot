@@ -552,7 +552,7 @@ public struct ApplicationListProjection: Sendable {
         totalSizes = allTotalSizes
         applications = try ProjectionCancellationAwareOrdering.sorted(
             applicationProjections,
-            by: { $0.totalSize > $1.totalSize },
+            by: { Self.precedes($0, $1, order: .totalSpace) },
             checkCancellation: checkCancellation
         )
         try checkCancellation()
@@ -575,50 +575,56 @@ public struct ApplicationListProjection: Sendable {
         matching searchText: String,
         sortedBy sortOrder: ApplicationSortOrder
     ) -> [ApplicationProjection] {
-        filtered(by: searchText).sorted { left, right in
-            switch sortOrder {
-            case .totalSpace:
-                if left.totalSize != right.totalSize {
-                    return left.totalSize > right.totalSize
-                }
-            case .name:
-                let comparison = left.application.name.localizedStandardCompare(
-                    right.application.name
-                )
-                if comparison != .orderedSame {
-                    return comparison == .orderedAscending
-                }
-            case .relatedFiles:
-                if left.associations.count != right.associations.count {
-                    return left.associations.count > right.associations.count
-                }
-                if left.totalSize != right.totalSize {
-                    return left.totalSize > right.totalSize
-                }
-            case .lastUsed:
-                switch (
-                    left.application.lastUsedDate,
-                    right.application.lastUsedDate
-                ) {
-                case let (leftDate?, rightDate?) where leftDate != rightDate:
-                    return leftDate > rightDate
-                case (_?, nil):
-                    return true
-                case (nil, _?):
-                    return false
-                default:
-                    break
-                }
-            }
+        let matches = filtered(by: searchText)
+        guard sortOrder != .totalSpace else { return matches }
+        return matches.sorted { Self.precedes($0, $1, order: sortOrder) }
+    }
 
-            let nameComparison = left.application.name.localizedStandardCompare(
+    private static func precedes(
+        _ left: ApplicationProjection, _ right: ApplicationProjection, order sortOrder: ApplicationSortOrder
+    ) -> Bool {
+        switch sortOrder {
+        case .totalSpace:
+            if left.totalSize != right.totalSize {
+                return left.totalSize > right.totalSize
+            }
+        case .name:
+            let comparison = left.application.name.localizedStandardCompare(
                 right.application.name
             )
-            if nameComparison != .orderedSame {
-                return nameComparison == .orderedAscending
+            if comparison != .orderedSame {
+                return comparison == .orderedAscending
             }
-            return left.id.uuidString < right.id.uuidString
+        case .relatedFiles:
+            if left.associations.count != right.associations.count {
+                return left.associations.count > right.associations.count
+            }
+            if left.totalSize != right.totalSize {
+                return left.totalSize > right.totalSize
+            }
+        case .lastUsed:
+            switch (
+                left.application.lastUsedDate,
+                right.application.lastUsedDate
+            ) {
+            case let (leftDate?, rightDate?) where leftDate != rightDate:
+                return leftDate > rightDate
+            case (_?, nil):
+                return true
+            case (nil, _?):
+                return false
+            default:
+                break
+            }
         }
+
+        let nameComparison = left.application.name.localizedStandardCompare(
+            right.application.name
+        )
+        if nameComparison != .orderedSame {
+            return nameComparison == .orderedAscending
+        }
+        return left.id.uuidString < right.id.uuidString
     }
 
     public func totalSize(for applicationID: UUID) -> Int64 {

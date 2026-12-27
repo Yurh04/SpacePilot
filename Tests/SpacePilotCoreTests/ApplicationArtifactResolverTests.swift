@@ -3,6 +3,36 @@ import XCTest
 @testable import SpacePilotCore
 
 final class ApplicationArtifactResolverTests: XCTestCase {
+    func testRetainedAppSkipsExclusiveTreeButStillParticipatesInSharedOwnership() async throws {
+        let home = try TemporaryTree(files: [
+            "Library/Caches/com.example.first/file": 20,
+            "Library/Group Containers/TEAM.both/file": 10
+        ])
+        let first = application(name: "First", bundleID: "com.example.first")
+        let second = application(name: "Second", bundleID: "com.example.second")
+        let counter = TrackingArtifactSizeResolver()
+        let result = try await ApplicationArtifactResolver(
+            sizeResolver: counter, maximumConcurrentSizeCalculations: 2
+        ).resolve(applications: [first, second],
+                  identities: [first, second].map { identity(for: $0, groups: ["TEAM.both"]) },
+                  homeDirectory: home.url, retaining: [first.id])
+        let metrics = await counter.metrics()
+        XCTAssertEqual(metrics.callCount, 1)
+        XCTAssertEqual(result.items.map(\.url.lastPathComponent), ["TEAM.both"])
+        let association = try XCTUnwrap(result.resolutions.last?.associations.first)
+        XCTAssertEqual(association.ownership, .shared)
+        XCTAssertNil(result.items.first?.ownerID)
+    }
+
+    func testIndexedLookupPreservesExactMatchBeforeNormalizedName() async throws {
+        let home = try TemporaryTree(files: ["Library/Preferences/com.example.App.plist": 16])
+        let app = application(name: "Com Example App", bundleID: "com.example.App")
+        let result = try await ApplicationArtifactResolver().resolve(
+            applications: [app], identities: [identity(for: app)], homeDirectory: home.url
+        )
+        XCTAssertEqual(result.resolutions.first?.associations.map(\.evidence), [.exactBundleIdentifier])
+    }
+
     func testExactBundleIdentifierIsHighConfidenceAndOwned() async throws {
         let home = try TemporaryTree(files: [
             "Library/Preferences/com.example.Example.plist": 50,

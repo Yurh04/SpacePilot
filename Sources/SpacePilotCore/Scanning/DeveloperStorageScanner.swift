@@ -106,21 +106,22 @@ public struct DeveloperStorageScanner: Sendable {
     }
 
     public static func owns(_ item: ScannedItem, homeDirectory: URL) -> Bool {
-        if item.developerStorageMetadata != nil { return true }
-        if item.cleanupPolicyScope == .developerStorage { return true }
+        ownershipCheck(homeDirectory: homeDirectory)(item)
+    }
+
+    static func ownershipCheck(homeDirectory: URL) -> (ScannedItem) -> Bool {
         let home = homeDirectory.standardizedFileURL.path
-        let path = item.url.standardizedFileURL.path
-        let coreSimulator = homeDirectory.appending(
-            path: "Library/Developer/CoreSimulator",
-            directoryHint: .isDirectory
+        let simulator = homeDirectory.appending(
+            path: "Library/Developer/CoreSimulator", directoryHint: .isDirectory
         ).standardizedFileURL.path
-        if path == coreSimulator { return true }
-        return Self.rules.contains {
-            path == homeDirectory.appending(
-                path: $0.relativePath,
-                directoryHint: .isDirectory
-            ).standardizedFileURL.path
-        } && path.hasPrefix(home + "/")
+        let roots = Set(rules.map {
+            homeDirectory.appending(path: $0.relativePath, directoryHint: .isDirectory).standardizedFileURL.path
+        })
+        return { item in
+            if item.developerStorageMetadata != nil || item.cleanupPolicyScope == .developerStorage { return true }
+            let path = item.url.standardizedFileURL.path
+            return path == simulator || (path.hasPrefix(home + "/") && roots.contains(path))
+        }
     }
 
     private func scanKnownToolRoots(homeDirectory: URL) async throws -> [ScannedItem] {

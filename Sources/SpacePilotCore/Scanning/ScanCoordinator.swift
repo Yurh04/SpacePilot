@@ -398,43 +398,6 @@ public struct ScanCoordinator: ScanCoordinating, Sendable {
                 return snapshot
             }
 
-            var identities: [ApplicationIdentity] = []
-            identities.reserveCapacity(baseApplications.count)
-            for application in baseApplications {
-                try Task.checkCancellation()
-                let cachedIdentity: ApplicationIdentity?
-                if let scanCache {
-                    cachedIdentity = try? await scanCache
-                        .cachedApplicationIdentity(for: application)
-                } else {
-                    cachedIdentity = nil
-                }
-                if let cachedIdentity {
-                    identities.append(cachedIdentity)
-                    continue
-                }
-                do {
-                    let identity = try identityReader.read(
-                        application: application
-                    )
-                    identities.append(identity)
-                    if let scanCache {
-                        try? await scanCache.save(
-                            applicationIdentity: identity,
-                            for: application
-                        )
-                    }
-                } catch {
-                    identities.append(ApplicationIdentity(
-                        applicationID: application.id,
-                        mainBundleIdentifier: application.bundleIdentifier,
-                        componentBundleIdentifiers: [],
-                        teamIdentifier: nil,
-                        applicationGroups: []
-                    ))
-                }
-            }
-
             async let codexScan = CodexAdapter(
                 cache: scanCache
             ).scan(homeDirectory: homeDirectory)
@@ -505,12 +468,9 @@ public struct ScanCoordinator: ScanCoordinating, Sendable {
             let developer: DeveloperStorageScanResult
             if scope == .developerAI {
                 developer = DeveloperStorageScanResult(
-                    items: previousSnapshot?.items.filter {
-                        DeveloperStorageScanner.owns(
-                            $0,
-                            homeDirectory: homeDirectory
-                        )
-                    } ?? []
+                    items: previousSnapshot?.items.filter(
+                        DeveloperStorageScanner.ownershipCheck(homeDirectory: homeDirectory)
+                    ) ?? []
                 )
             } else {
                 developer = try await DeveloperStorageScanner(
@@ -559,32 +519,67 @@ public struct ScanCoordinator: ScanCoordinating, Sendable {
             )
             let indexedSkills = SkillConflictDetector().detect(in: standaloneSkills + pluginResult.skills)
 
-            let resolver = ApplicationArtifactResolver(
-                directoryStats: directoryStats
-            )
-            let applicationResolution = try await resolver.resolve(
-                applications: baseApplications,
-                identities: identities,
-                homeDirectory: homeDirectory
-            )
-
-            // A Developer & AI refresh is triggered frequently by activity in
-            // ~/.codex, ~/.claude, and similar roots. It must not replace the
-            // richer, on-demand application analysis with the resolver's basic
-            // association set. Re-read the latest saved snapshot here so an
-            // application analysis that completed while this scan was running
-            // also wins.
-            let retainedApplicationDetails: RetainedApplicationDetails
+            // Read after AI discovery so an intervening on-demand analysis wins.
+            // Unchanged apps keep even an empty association list. Avoid measuring
+            // entire trees only to discard them during ownership reconciliation.
+            var retainedApplicationDetails = RetainedApplicationDetails.empty
             if scope == .developerAI {
-                let latest = try await store.latestSnapshot()
-                    ?? previousSnapshot
-                retainedApplicationDetails = Self.retainedApplicationDetails(
-                    from: latest,
-                    for: baseApplications
-                )
-            } else {
-                retainedApplicationDetails = .empty
+                let latest = try await store.latestSnapshot() ?? previousSnapshot
+                retainedApplicationDetails = Self.retainedApplicationDetails(from: latest, for: baseApplications)
             }
+            let retainedIDs = Set(retainedApplicationDetails.associationsByApplicationID.keys)
+            let applicationResolution: ApplicationArtifactBatchResolution
+            if scope == .developerAI && retainedIDs.count == baseApplications.count {
+                applicationResolution = ApplicationArtifactBatchResolution(items: [], resolutions: [])
+            } else {
+                var identities: [ApplicationIdentity] = []
+                identities.reserveCapacity(baseApplications.count)
+                for application in baseApplications {
+                    try Task.checkCancellation()
+                    let cachedIdentity: ApplicationIdentity?
+                    if let scanCache {
+                        cachedIdentity = try? await scanCache
+                            .cachedApplicationIdentity(for: application)
+                    } else {
+                        cachedIdentity = nil
+                    }
+                    if let cachedIdentity {
+                        identities.append(cachedIdentity)
+                        continue
+                    }
+                    do {
+                        let identity = try identityReader.read(
+                            application: application
+                        )
+                        identities.append(identity)
+                        if let scanCache {
+                            try? await scanCache.save(
+                                applicationIdentity: identity,
+                                for: application
+                            )
+                        }
+                    } catch {
+                        identities.append(ApplicationIdentity(
+                            applicationID: application.id,
+                            mainBundleIdentifier: application.bundleIdentifier,
+                            componentBundleIdentifiers: [],
+                            teamIdentifier: nil,
+                            applicationGroups: []
+                        ))
+                    }
+                }
+
+                applicationResolution = try await ApplicationArtifactResolver(directoryStats: directoryStats)
+                    .resolve(applications: baseApplications, identities: identities,
+                             homeDirectory: homeDirectory, retaining: retainedIDs)
+                if scope == .developerAI, let latest = try await store.latestSnapshot() {
+                    retainedApplicationDetails = Self.retainedApplicationDetails(from: latest, for: baseApplications)
+                    // A concurrent inventory change invalidates the skip decision.
+                    guard retainedIDs.isSubset(of: retainedApplicationDetails.associationsByApplicationID.keys)
+                    else { throw CancellationError() }
+                }
+            }
+            try Task.checkCancellation()
 
             let freshAssociationsByApplicationID = Dictionary(
                 applicationResolution.resolutions.map {
@@ -755,6 +750,7 @@ public struct ScanCoordinator: ScanCoordinating, Sendable {
                     previous: previousSnapshot
                 )
             ).compacted()
+            try Task.checkCancellation()
             try await store.save(snapshot: snapshot)
             emit(ScanEvent(stage: .completed, progress: 1, message: "Scan complete", snapshot: snapshot))
             return snapshot

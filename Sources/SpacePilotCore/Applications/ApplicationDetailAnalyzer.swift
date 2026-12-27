@@ -85,6 +85,9 @@ public struct ApplicationDetailAnalyzer: Sendable {
         }
         try Task.checkCancellation()
 
+        // Spotlight does not depend on the directory walk. Merge in the same
+        // order as before, and cancel the sibling lookup if this analysis exits.
+        async let spotlight = spotlightCandidates(for: application, identity: identity, homeDirectory: homeDirectory)
         let standardResolution = try await ApplicationArtifactResolver(
             directoryStats: directoryStats
         ).resolve(
@@ -96,16 +99,8 @@ public struct ApplicationDetailAnalyzer: Sendable {
         let unresolvedStandardAssociations =
             standardResolution.resolutions.first?.associations ?? []
 
-        let spotlightCandidates: [SpotlightApplicationCandidate]
-        if Self.usesSpotlightCandidates(for: application) {
-            spotlightCandidates = try await spotlightFinder.candidates(
-                for: application,
-                identity: identity,
-                homeDirectory: homeDirectory
-            )
-        } else {
-            spotlightCandidates = []
-        }
+        let spotlightCandidates = try await spotlight
+        try Task.checkCancellation()
         let volatileCandidates = try volatileFinder.candidates(
             for: application,
             identity: identity
@@ -254,6 +249,13 @@ public struct ApplicationDetailAnalyzer: Sendable {
             items: items,
             associations: associations
         )
+    }
+
+    private func spotlightCandidates(
+        for application: ApplicationRecord, identity: ApplicationIdentity, homeDirectory: URL
+    ) async throws -> [SpotlightApplicationCandidate] {
+        guard Self.usesSpotlightCandidates(for: application) else { return [] }
+        return try await spotlightFinder.candidates(for: application, identity: identity, homeDirectory: homeDirectory)
     }
 
     private static func usesSpotlightCandidates(

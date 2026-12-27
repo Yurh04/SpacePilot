@@ -290,49 +290,47 @@ public actor SQLiteIndexStore: SnapshotStoring {
     }
 
     public func markDirectoryStatsDirty(changedPaths: [URL]) throws {
+        guard !changedPaths.isEmpty else { return }
         let paths = Set(changedPaths.map { $0.standardizedFileURL.path })
-            .sorted()
-        guard !paths.isEmpty else { return }
+        var ancestors = Set<String>()
+        for path in paths {
+            var current = path
+            while !current.isEmpty && ancestors.insert(current).inserted {
+                if current == "/" { break }
+                current = (current as NSString).deletingLastPathComponent
+            }
+        }
+
+        // Both forms can seek directly into the path indexes. A change to a
+        // file invalidates ancestors, but only the changed subtree's descendants.
+        func invalidate(_ column: String, update: (String) -> String) throws {
+            let key = column + " COLLATE NOCASE"
+            try connection.statement(update("\(key) = ?")) { statement in
+                for path in ancestors {
+                    try connection.bind(path, to: 1, in: statement)
+                    try connection.stepDone(statement)
+                    try connection.reset(statement)
+                }
+            }
+            // '/' and '0' are consecutive bytes. Unlike LIKE this range treats
+            // '%' and '_' in real file names literally and excludes siblings.
+            try connection.statement(update("\(key) >= ? AND \(key) < ?")) { statement in
+                for path in paths {
+                    let prefix = path == "/" ? "" : path
+                    try connection.bind(prefix + "/", to: 1, in: statement)
+                    try connection.bind(prefix + "0", to: 2, in: statement)
+                    try connection.stepDone(statement)
+                    try connection.reset(statement)
+                }
+            }
+        }
         try connection.execute("BEGIN IMMEDIATE;")
         do {
-            try connection.statement(
-                """
-                UPDATE directory_stats
-                SET dirty = 1
-                WHERE resource_id IN (
-                    SELECT id FROM storage_resources
-                    WHERE path = ?
-                       OR ? LIKE path || '/%'
-                       OR path LIKE ? || '/%'
-                );
-                """
-            ) { statement in
-                for path in paths {
-                    for index: Int32 in 1...3 {
-                        try connection.bind(path, to: index, in: statement)
-                    }
-                    try connection.stepDone(statement)
-                    try connection.reset(statement)
-                }
+            try invalidate("path") {
+                "UPDATE directory_stats SET dirty = 1 WHERE resource_id IN (SELECT id FROM storage_resources WHERE \($0));"
             }
-            try connection.statement(
-                """
-                UPDATE storage_resources
-                SET state = 'dirty'
-                WHERE path = ?
-                   OR ? LIKE path || '/%'
-                   OR path LIKE ? || '/%';
-                """
-            ) { statement in
-                for path in paths {
-                    for index: Int32 in 1...3 {
-                        try connection.bind(path, to: index, in: statement)
-                    }
-                    try connection.stepDone(statement)
-                    try connection.reset(statement)
-                }
-            }
-            try markScanCachesDirty(paths: paths)
+            try invalidate("path") { "UPDATE storage_resources SET state = 'dirty' WHERE \($0);" }
+            try invalidate("root_path") { "UPDATE scan_caches SET dirty = 1 WHERE \($0);" }
             try connection.execute("COMMIT;")
         } catch {
             try? connection.execute("ROLLBACK;")
@@ -953,26 +951,6 @@ public actor SQLiteIndexStore: SnapshotStoring {
             try connection.bind(payload, to: 4, in: statement)
             try connection.bind(Date().timeIntervalSince1970, to: 5, in: statement)
             try connection.stepDone(statement)
-        }
-    }
-
-    private func markScanCachesDirty(paths: [String]) throws {
-        try connection.statement(
-            """
-            UPDATE scan_caches
-            SET dirty = 1
-            WHERE root_path = ?
-               OR ? LIKE root_path || '/%'
-               OR root_path LIKE ? || '/%';
-            """
-        ) { statement in
-            for path in paths {
-                for index: Int32 in 1...3 {
-                    try connection.bind(path, to: index, in: statement)
-                }
-                try connection.stepDone(statement)
-                try connection.reset(statement)
-            }
         }
     }
 

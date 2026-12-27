@@ -3,6 +3,8 @@ import SpacePilotCore
 
 enum L10n {
     struct Copy: Sendable {
+        static let appAnalysisRetry = Self(key: "ui.appAnalysisRetry", english: "Retry")
+        static let appAnalysisTimeout = Self(key: "ui.appAnalysisTimeout", english: "Analysis timed out")
         static let growthUnavailable = Self(key: "ui.growthUnavailable", english: "Fewer than two comparable samples")
         static let growthRecording = Self(key: "ui.growthRecording", english: "Only metadata is recorded. Files of 100 MiB or more appear individually. Smaller changes are grouped from 4 MiB per folder and type in each batch.")
         static let growthMore = Self(key: "ui.growthMore", english: "Show more")
@@ -383,6 +385,8 @@ enum L10n {
         static let storageChangesCoverageGap = Self(key: "storage.changes.coverage-gap", english: "Some file-system events were unavailable. Totals for this period may be incomplete.")
     }
     static let allKeys: Set<String> = [
+        "ui.appAnalysisRetry",
+        "ui.appAnalysisTimeout",
         "ui.growthUnavailable",
         "ui.growthRecording",
         "ui.growthMore",

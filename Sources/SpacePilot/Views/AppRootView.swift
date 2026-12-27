@@ -160,7 +160,9 @@ struct AppRootView: View {
                 relatedFileSearchText: model.searchText,
                 analyzingApplicationID: model.analyzingApplicationID,
                 applicationAnalysisDates: model.applicationAnalysisDates,
+                timedOutApplicationIDs: model.timedOutApplicationIDs,
                 analyze: model.analyzeApplication,
+                retryAnalysis: model.retryAnalysis,
                 uninstall: model.prepareUninstall,
                 reset: model.prepareReset
             )

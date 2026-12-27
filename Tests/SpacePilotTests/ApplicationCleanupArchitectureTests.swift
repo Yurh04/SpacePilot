@@ -132,7 +132,7 @@ final class ApplicationCleanupArchitectureTests: XCTestCase {
         )
         let analyzeApplication = try functionBody(
             in: model,
-            signature: "func analyzeApplication(_ projection: ApplicationProjection)"
+            signature: "private func startDetailAnalysis(_ projection: ApplicationProjection, timeout: Duration)"
         )
 
         XCTAssertTrue(requestRefresh.contains("applicationAnalysisTask != nil"))
@@ -209,6 +209,9 @@ final class ApplicationCleanupArchitectureTests: XCTestCase {
         )
 
         XCTAssertTrue(icon.contains("images.countLimit = 512"))
+        XCTAssertTrue(icon.contains("private actor FileIconLoader"))
+        XCTAssertTrue(icon.contains("await loader.load(path: path)"))
+        XCTAssertTrue(icon.contains(".task(id: path)"))
         XCTAssertTrue(icon.contains("url.standardizedFileURL.path"))
         XCTAssertTrue(icon.contains("NSWorkspace.shared.icon(forFile:"))
         XCTAssertTrue(icon.contains(".accessibilityHidden(true)"))

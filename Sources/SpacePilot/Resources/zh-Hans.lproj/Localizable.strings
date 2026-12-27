@@ -590,3 +590,7 @@
 "ui.growthRecording" = "仅记录元数据。单项变化达到 100 MiB 时单独显示，较小变化在同一批次内按文件夹和类型汇总，达到 4 MiB 后显示。";
 
 "ui.growthUnavailable" = "缺少可对比的采样";
+
+"ui.appAnalysisTimeout" = "关联分析超时";
+
+"ui.appAnalysisRetry" = "重新分析";

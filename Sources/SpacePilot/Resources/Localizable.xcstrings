@@ -1,6 +1,18 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ui.appAnalysisRetry": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Retry" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "重新分析" } }
+      }
+    },
+    "ui.appAnalysisTimeout": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Analysis timed out" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "关联分析超时" } }
+      }
+    },
     "ui.growthUnavailable": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Fewer than two comparable samples" } },

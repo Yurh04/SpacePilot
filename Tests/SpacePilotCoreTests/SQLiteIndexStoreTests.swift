@@ -298,6 +298,48 @@ final class SQLiteIndexStoreTests: XCTestCase {
         XCTAssertLessThan(bytes, 16 * 1_024 * 1_024)
     }
 
+    func testInvalidationTreatsWildcardsAsLiteralAndKeepsSiblingPrefixes() async throws {
+        let store = try SQLiteIndexStore(url: temporaryDatabaseURL())
+        let root = URL(filePath: "/tmp/fixture", directoryHint: .isDirectory)
+        let directories = ["a_b", "aXb", "a%b/nested", "a%b2", "aab/nested", "A_B/deeper"]
+            .map { root.appending(path: $0, directoryHint: .isDirectory) }
+        let items = directories.map {
+            ScannedItem(url: $0, logicalSize: 100, allocatedSize: 100, category: .cache,
+                        risk: .sensitive, explanation: "Literal path")
+        }
+        try await store.save(snapshot: ScanSnapshot(
+            completedAt: .now, volume: nil, items: items, applications: [], aiApplications: [],
+            plugins: [], skills: [], coverage: .complete
+        ))
+        try await store.markDirectoryStatsDirty(changedPaths: [
+            root.appending(path: "a_b"), root.appending(path: "a%b")
+        ])
+        for (index, url) in directories.enumerated() {
+            let cached = try await store.cachedDirectoryStat(at: url)
+            XCTAssertEqual(cached == nil, [0, 2, 5].contains(index))
+        }
+    }
+
+    func testBatchInvalidationOnlyTouchesRelatedPaths() async throws {
+        let store = try SQLiteIndexStore(url: temporaryDatabaseURL())
+        let root = URL(filePath: "/tmp/artifacts", directoryHint: .isDirectory)
+        let dirs = (0..<2000).map { root.appending(path: "cache-\($0)", directoryHint: .isDirectory) }
+        let items = dirs.map {
+            ScannedItem(url: $0, logicalSize: 1024, allocatedSize: 1024, category: .cache,
+                        risk: .sensitive, explanation: "Batch invalidation")
+        }
+        try await store.save(snapshot: ScanSnapshot(
+            completedAt: .now, volume: nil, items: items, applications: [], aiApplications: [],
+            plugins: [], skills: [], coverage: .complete
+        ))
+        let changes = dirs.prefix(250).map { $0.appending(path: "child/file") }
+        try await store.markDirectoryStatsDirty(changedPaths: changes)
+        for index in [0, 249, 250, 1999] {
+            let stat = try await store.cachedDirectoryStat(at: dirs[index])
+            XCTAssertEqual(stat == nil, index < 250)
+        }
+    }
+
     func testDirectoryCacheInvalidatesIndexedAncestorForChangedChild() async throws {
         let store = try SQLiteIndexStore(url: temporaryDatabaseURL())
         let directory = URL(

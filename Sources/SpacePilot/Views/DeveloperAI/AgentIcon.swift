@@ -30,9 +30,7 @@ struct AgentIcon: View {
     private var image: some View {
         switch descriptor {
         case .installedApplication(let url):
-            Image(nsImage: FileIconCache.shared.image(for: url))
-                .resizable()
-                .aspectRatio(contentMode: .fit)
+            FileSystemItemIcon(url: url, size: size)
         case .bundledAsset(let name):
             if let bundled = NSImage(named: name) {
                 Image(nsImage: bundled)

@@ -107,9 +107,12 @@ public enum IndexSchema {
         );
         """,
         "CREATE INDEX IF NOT EXISTS storage_resources_category_size ON storage_resources(category, allocated_size DESC);",
+        "CREATE INDEX IF NOT EXISTS storage_resources_path_nocase ON storage_resources(path COLLATE NOCASE);",
+        "CREATE INDEX IF NOT EXISTS scan_caches_path_nocase ON scan_caches(root_path COLLATE NOCASE);",
         "CREATE INDEX IF NOT EXISTS storage_resources_state ON storage_resources(state);",
         "CREATE INDEX IF NOT EXISTS storage_ownership_owner ON storage_ownership(owner_id, role);",
         "CREATE INDEX IF NOT EXISTS scan_caches_root ON scan_caches(root_path, dirty);",
+        "CREATE INDEX IF NOT EXISTS storage_change_states_updated ON storage_change_states(updated_at);",
         "CREATE INDEX IF NOT EXISTS storage_change_events_time ON storage_change_events(observed_at DESC);",
         "CREATE INDEX IF NOT EXISTS storage_change_events_kind_time ON storage_change_events(kind, observed_at DESC);",
         "CREATE INDEX IF NOT EXISTS disk_space_observations_time ON disk_space_observations(observed_at DESC);"

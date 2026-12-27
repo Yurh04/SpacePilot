@@ -41,7 +41,8 @@ flowchart LR
 5. `StorageChangeTracker` 比较持久化基线与文件事件，记录新增、增长、删除和聚合变化；风险级别随基线与事件持久化，界面只把仍存在、未聚合且风险明确为 `safe` 的记录标为可安全清理。
 6. `AppSnapshotProjection` 在 MainActor 外将快照转换为限制数量的界面投影，SwiftUI 只接收投影后的状态。
 7. FSEvents 批量产生变化路径。`FileSystemChangeReconciler` 将受影响的目录统计标记为过期，并请求最小必要范围的后台刷新。
-8. 用户选中应用后，可调用 `ApplicationDetailAnalyzer` 精确计算关联路径和大小；结果会缓存，不会在每次页面切换时重复计算。
+8. 用户选中应用后先显示快照，由 `ApplicationDetailAnalyzer` 并行查找 Spotlight 候选及标准目录。合并后校验任务代次、当前应用和快照，超时保留已有结果并恢复排队的刷新。
+9. 开发与 AI 刷新先确定哪些应用可沿用关联。需要补充部分应用时，所有应用仍参与共享归属判断，只有存在未保留匹配项的目录才计算大小。
 
 ## 储存容量口径
 

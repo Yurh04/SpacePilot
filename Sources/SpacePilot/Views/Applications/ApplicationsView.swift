@@ -55,7 +55,9 @@ struct ApplicationsView: View {
     let relatedFileSearchText: String
     let analyzingApplicationID: UUID?
     let applicationAnalysisDates: [UUID: Date]
+    let timedOutApplicationIDs: Set<UUID>
     let analyze: (ApplicationProjection) -> Void
+    let retryAnalysis: (ApplicationProjection) -> Void
     let uninstall: (ApplicationProjection) -> Void
     let reset: (ApplicationProjection) -> Void
     @State private var selectedApplicationID: UUID?
@@ -69,6 +71,7 @@ struct ApplicationsView: View {
                 sortedBy: applicationSortOrder
             )
 
+            let selected = selectedApplication(in: applications)
             HSplitView {
                 ApplicationListPane(
                     applications: applications,
@@ -80,11 +83,13 @@ struct ApplicationsView: View {
                 )
                 .frame(minWidth: 220, idealWidth: 280, maxWidth: 280)
 
-                if let application = selectedApplication(in: applications) {
+                if let application = selected {
                     ApplicationDetail(
                         projection: application,
                         isAnalyzing: analyzingApplicationID == application.id,
                         analysisCompletedAt: applicationAnalysisDates[application.id],
+                        timedOut: timedOutApplicationIDs.contains(application.id),
+                        retryAnalysis: { retryAnalysis(application) },
                         searchText: relatedFileSearchText,
                         uninstall: { uninstall(application) },
                         reset: { reset(application) }
@@ -100,27 +105,10 @@ struct ApplicationsView: View {
                 }
             }
             .navigationTitle(L10n.applications())
-            .onChange(of: applications.map(\.id), initial: true) { _, applicationIDs in
-                if !applicationIDs.contains(where: { $0 == selectedApplicationID }) {
-                    selectedApplicationID = requestedApplication.flatMap { applicationIDs.contains($0) ? $0 : nil } ?? applicationIDs.first
-                }
-            }
-            .onChange(of: selectedApplicationID, initial: true) {
-                _, applicationID in
-                guard let application = applications.first(where: {
-                    $0.id == applicationID
-                }) else {
-                    return
-                }
-                analyze(application)
-            }
-            .onChange(
-                of: selectedApplication(in: applications)?.associations.count,
-                initial: true
-            ) { _, _ in
-                guard let application = selectedApplication(in: applications)
-                else { return }
-                analyze(application)
+            .onChange(of: DetailSelection(id: selected?.id, count: selected?.associations.count),
+                      initial: true) { _, _ in
+                if selectedApplicationID != selected?.id { selectedApplicationID = selected?.id }
+                if let selected { analyze(selected) }
             }
         } else if hasSnapshot {
             ProgressView(L10n.preparingSummary())
@@ -131,10 +119,21 @@ struct ApplicationsView: View {
         }
     }
 
+    private struct DetailSelection: Equatable {
+        let id: UUID?
+        let count: Int?
+    }
+
     private func selectedApplication(
         in applications: [ApplicationProjection]
     ) -> ApplicationProjection? {
-        applications.first { $0.id == selectedApplicationID }
+        if let selectedApplicationID, let match = applications.first(where: { $0.id == selectedApplicationID }) {
+            return match
+        }
+        if let requestedApplication, let match = applications.first(where: { $0.id == requestedApplication }) {
+            return match
+        }
+        return applications.first
     }
 }
 
@@ -281,6 +280,8 @@ private struct ApplicationDetail: View {
     let projection: ApplicationProjection
     let isAnalyzing: Bool
     let analysisCompletedAt: Date?
+    let timedOut: Bool
+    let retryAnalysis: () -> Void
     let searchText: String
     let uninstall: () -> Void
     let reset: () -> Void
@@ -442,6 +443,13 @@ private struct ApplicationDetail: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
+        } else if timedOut {
+            HStack(spacing: 6) {
+                Label(L10n.text(.appAnalysisTimeout), systemImage: "clock.badge.exclamationmark")
+                    .foregroundStyle(.secondary)
+                Button(L10n.text(.appAnalysisRetry), action: retryAnalysis).buttonStyle(.link)
+            }
+            .font(.caption)
         } else if let analysisCompletedAt {
             Label {
                 HStack(spacing: 4) {

@@ -590,3 +590,7 @@
 "ui.growthRecording" = "Only metadata is recorded. Files of 100 MiB or more appear individually. Smaller changes are grouped from 4 MiB per folder and type in each batch.";
 
 "ui.growthUnavailable" = "Fewer than two comparable samples";
+
+"ui.appAnalysisTimeout" = "Analysis timed out";
+
+"ui.appAnalysisRetry" = "Retry";

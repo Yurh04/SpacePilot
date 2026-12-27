@@ -95,8 +95,10 @@ public struct ApplicationArtifactResolver: Sendable {
     public func resolve(
         applications: [ApplicationRecord],
         identities: [ApplicationIdentity],
-        homeDirectory: URL
+        homeDirectory: URL,
+        retaining retainedIDs: Set<UUID> = []
     ) async throws -> ApplicationArtifactBatchResolution {
+        try Task.checkCancellation()
         let identityByApplicationID = Dictionary(
             identities.map { ($0.applicationID, $0) },
             uniquingKeysWith: { first, _ in first }
@@ -106,6 +108,20 @@ public struct ApplicationArtifactResolver: Sendable {
             .reduce(into: [String: Int]()) {
                 $0[$1, default: 0] += 1
             }
+        // Index each lookup kind separately. The final match still decides
+        // evidence priority and ownership, including owners whose details are retained.
+        var lookup = CandidateLookup()
+        for app in applications {
+            try Task.checkCancellation()
+            guard let identity = identityByApplicationID[app.id] else { continue }
+            for key in identity.allBundleIdentifiers {
+                lookup.bundles[key, default: []].append(app)
+            }
+            for key in identity.applicationGroups {
+                lookup.groups[key, default: []].append(app)
+            }
+            lookup.names[normalize(app.name), default: []].append(app)
+        }
         let canonicalHome = homeDirectory.standardizedFileURL
             .resolvingSymlinksInPath()
         let resolvedRoots = roots.compactMap { rule -> ResolvedRoot? in
@@ -132,7 +148,7 @@ public struct ApplicationArtifactResolver: Sendable {
             try Task.checkCancellation()
             try discoverCandidates(
                 in: root,
-                applications: applications,
+                lookup: lookup,
                 identityByApplicationID: identityByApplicationID,
                 groupOwnerCounts: groupOwnerCounts,
                 configuredRootPaths: configuredRootPaths,
@@ -151,7 +167,9 @@ public struct ApplicationArtifactResolver: Sendable {
         )
         var items: [ScannedItem] = []
 
-        let candidates = candidatesByPath.values.sorted(by: {
+        let candidates = candidatesByPath.values.filter { candidate in
+            candidate.matchesByApplicationID.keys.contains { !retainedIDs.contains($0) }
+        }.sorted(by: {
             $0.url.path < $1.url.path
         })
         let candidateSizes = try await sizes(of: candidates)
@@ -261,9 +279,15 @@ public struct ApplicationArtifactResolver: Sendable {
         )
     }
 
+    private struct CandidateLookup {
+        var bundles: [String: [ApplicationRecord]] = [:]
+        var groups: [String: [ApplicationRecord]] = [:]
+        var names: [String: [ApplicationRecord]] = [:]
+    }
+
     private func discoverCandidates(
         in root: ResolvedRoot,
-        applications: [ApplicationRecord],
+        lookup: CandidateLookup,
         identityByApplicationID: [UUID: ApplicationIdentity],
         groupOwnerCounts: [String: Int],
         configuredRootPaths: Set<String>,
@@ -299,8 +323,16 @@ public struct ApplicationArtifactResolver: Sendable {
                     continue
                 }
                 let childDepth = depth + 1
-                let matches = applications.compactMap {
+                let component = node.url.lastPathComponent
+                let stem = node.url.deletingPathExtension().lastPathComponent
+                var possible = lookup.bundles[component] ?? []
+                if component != stem { possible += lookup.bundles[stem] ?? [] }
+                possible += lookup.groups[component] ?? []
+                possible += lookup.names[normalize(stem)] ?? []
+                var seen = Set<UUID>()
+                let matches = possible.compactMap {
                     application -> (UUID, Match)? in
+                    guard seen.insert(application.id).inserted else { return nil }
                     guard let identity = identityByApplicationID[application.id],
                           let match = match(
                               child: node.url,

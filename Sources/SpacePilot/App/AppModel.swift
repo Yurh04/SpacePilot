@@ -68,6 +68,15 @@ final class AppModel {
     var latestCleanupTransaction: CleanupTransaction?
     var cleanupHistory: [CleanupTransaction] = []
     var analyzingApplicationID: UUID?
+    private(set) var timedOutApplicationIDs = Set<UUID>()
+    @ObservationIgnored var automaticAnalysisTimeout: Duration = .seconds(5)
+    @ObservationIgnored var analyzeDetails: @Sendable (SpacePilotRuntime, ApplicationRecord, ScanSnapshot) async throws -> ApplicationDetailAnalysis = {
+        runtime, application, snapshot in
+        try await ApplicationDetailAnalyzer(directoryStats: runtime.store, cache: runtime.store).analyze(
+            application: application, homeDirectory: runtime.homeDirectory,
+            indexedItems: snapshot.items, indexedAIApplications: snapshot.aiApplications
+        )
+    }
     var applicationAnalysisDates: [UUID: Date] = [:]
     /// Read-only projection of discovered AI tools/assets for the future
     /// management UI. Never mutated by discovery directly; only replaced whole.
@@ -160,6 +169,8 @@ final class AppModel {
     }
 
     private var scanTask: Task<Void, Never>?
+    private var activeScanScope: ScanScope?
+    private var analysisGeneration = 0
     private var cleanupTask: Task<Void, Never>?
     private var applicationAnalysisTask: Task<Void, Never>?
     private var analyzedApplicationIDs: Set<UUID> = []
@@ -368,22 +379,31 @@ final class AppModel {
         }
         isScanning = true
         isBackgroundRefreshing = background
-        scanTask = Task {
+        activeScanScope = scope
+        scanTask = Task(priority: background ? .utility : .userInitiated) {
             do {
                 for try await event in coordinator.scan(scope: scope) {
                     guard !Task.isCancelled else { break }
-                    if event.stage == .completed, scope == .applications {
-                        applicationAnalysisTask?.cancel()
-                        applicationAnalysisTask = nil
-                        analyzingApplicationID = nil
-                        analyzedApplicationIDs.removeAll(keepingCapacity: true)
-                        applicationAnalysisDates.removeAll(keepingCapacity: true)
-                    }
                     if event.stage == .completed, let snapshot = event.snapshot {
                         await updateStorageChangeHistory(
                             for: snapshot,
                             resolvesCoverageGaps: scope == .full
                         )
+                    }
+                    guard !Task.isCancelled else { break }
+                    if event.stage == .completed, scope == .applications, let snapshot = event.snapshot {
+                        if background {
+                            applicationAnalysisDates = Self.retainedAnalysisDates(
+                                applicationAnalysisDates, previous: latestSnapshot, inventory: snapshot
+                            )
+                        } else {
+                            applicationAnalysisTask?.cancel()
+                            applicationAnalysisTask = nil
+                            analyzingApplicationID = nil
+                            timedOutApplicationIDs.removeAll()
+                            applicationAnalysisDates.removeAll(keepingCapacity: true)
+                        }
+                        analyzedApplicationIDs.removeAll(keepingCapacity: true)
                     }
                     if background {
                         if event.stage == .completed,
@@ -412,6 +432,7 @@ final class AppModel {
             }
             isScanning = false
             isBackgroundRefreshing = false
+            activeScanScope = nil
             scanTask = nil
             startPendingAutomaticRefreshIfNeeded()
         }
@@ -508,9 +529,43 @@ final class AppModel {
         prepareCleanup(items: items)
     }
 
+    // Inventory refreshes are frequent and do not refresh on-demand details.
+    // Preserve their actual timestamp only for an unchanged app and item set.
+    nonisolated static func retainedAnalysisDates(
+        _ dates: [UUID: Date], previous: ScanSnapshot?, inventory: ScanSnapshot
+    ) -> [UUID: Date] {
+        guard !dates.isEmpty, let previous else { return [:] }
+        let originals = Dictionary(uniqueKeysWithValues: previous.applications.compactMap { app in
+            dates[app.id] == nil ? nil : (app.id, app)
+        })
+        var retained: [UUID: Date] = [:]
+        for app in inventory.applications {
+            guard let old = originals[app.id], old.url == app.url,
+                  old.bundleIdentifier == app.bundleIdentifier, old.version == app.version,
+                  old.allocatedSize == app.allocatedSize,
+                  old.associations.map(\.itemID) == app.associations.map(\.itemID) else { continue }
+            retained[app.id] = dates[app.id]
+        }
+        return retained
+    }
+
     func analyzeApplication(_ projection: ApplicationProjection) {
-        guard !analyzedApplicationIDs.contains(projection.id),
-              analyzingApplicationID != projection.id,
+        guard !timedOutApplicationIDs.contains(projection.id) else { return }
+        // Coalesce quick re-entry after automatic inventory churn. A manual
+        // refresh explicitly clears the timestamp, bypassing this grace period.
+        if let date = applicationAnalysisDates[projection.id], (0..<30).contains(-date.timeIntervalSinceNow) {
+            return
+        }
+        guard !analyzedApplicationIDs.contains(projection.id) else { return }
+        startDetailAnalysis(projection, timeout: automaticAnalysisTimeout)
+    }
+
+    func retryAnalysis(_ projection: ApplicationProjection) {
+        startDetailAnalysis(projection, timeout: .seconds(60))
+    }
+
+    private func startDetailAnalysis(_ projection: ApplicationProjection, timeout: Duration) {
+        guard analyzingApplicationID != projection.id,
               let runtime,
               let currentSnapshot = latestSnapshot else {
             return
@@ -521,49 +576,60 @@ final class AppModel {
             // it can preserve the newly saved associations.
             pendingAutomaticRefreshScope = Self.mergedRefreshScope(
                 pendingAutomaticRefreshScope,
-                .developerAI
+                activeScanScope ?? .applications
             )
             scanTask?.cancel()
         }
         applicationAnalysisTask?.cancel()
+        analysisGeneration += 1
+        let generation = analysisGeneration
+        timedOutApplicationIDs.remove(projection.id)
         analyzingApplicationID = projection.id
         let snapshotID = currentSnapshot.id
         let application = projection.application
+        // A synchronous filesystem open can outlive cancellation. Release the UI
+        // and pending refreshes without waiting for the kernel call to return.
+        let deadline = Task { [weak self] in
+            do { try await Task.sleep(for: timeout) } catch { return }
+            guard let self, !Task.isCancelled, self.analysisGeneration == generation,
+                  self.analyzingApplicationID == application.id else { return }
+            self.analysisGeneration += 1
+            self.applicationAnalysisTask?.cancel()
+            self.applicationAnalysisTask = nil
+            self.analyzingApplicationID = nil
+            self.timedOutApplicationIDs.insert(application.id)
+            self.startPendingAutomaticRefreshIfNeeded()
+        }
         applicationAnalysisTask = Task {
+            defer { deadline.cancel() }
             do {
-                let analysis = try await ApplicationDetailAnalyzer(
-                    directoryStats: runtime.store,
-                    cache: runtime.store
-                ).analyze(
-                    application: application,
-                    homeDirectory: runtime.homeDirectory,
-                    indexedItems: currentSnapshot.items,
-                    indexedAIApplications: currentSnapshot.aiApplications
-                )
-                guard !Task.isCancelled,
+                let analysis = try await analyzeDetails(runtime, application, currentSnapshot)
+                try Task.checkCancellation()
+                let merged = await Self.snapshot(currentSnapshot, applying: analysis)
+                guard !Task.isCancelled, analysisGeneration == generation,
                       latestSnapshot?.id == snapshotID,
                       analyzingApplicationID == application.id,
-                      let updated = snapshot(
-                          currentSnapshot,
-                          applying: analysis
-                      ) else {
+                      let updated = merged else {
                     throw CancellationError()
                 }
+                deadline.cancel()
                 try await runtime.store.save(snapshot: updated)
+                guard !Task.isCancelled, analysisGeneration == generation,
+                      latestSnapshot?.id == snapshotID else { throw CancellationError() }
                 analyzedApplicationIDs.insert(application.id)
                 applicationAnalysisDates[application.id] = .now
                 apply(snapshot: updated)
             } catch is CancellationError {
                 Self.logger.info("Application detail analysis cancelled")
             } catch {
-                if analyzingApplicationID == application.id {
+                if analysisGeneration == generation, analyzingApplicationID == application.id {
                     errorMessage = error.localizedDescription
                 }
                 Self.logger.error(
                     "Application detail analysis failed: \(error.localizedDescription, privacy: .public)"
                 )
             }
-            if analyzingApplicationID == application.id {
+            if analysisGeneration == generation, analyzingApplicationID == application.id {
                 analyzingApplicationID = nil
                 applicationAnalysisTask = nil
                 startPendingAutomaticRefreshIfNeeded()
@@ -1112,10 +1178,10 @@ final class AppModel {
         )
     }
 
-    private func snapshot(
+    nonisolated private static func snapshot(
         _ snapshot: ScanSnapshot,
         applying analysis: ApplicationDetailAnalysis
-    ) -> ScanSnapshot? {
+    ) async -> ScanSnapshot? {
         guard let target = snapshot.applications.first(where: {
             $0.id == analysis.applicationID
         }) else {
@@ -1228,7 +1294,7 @@ final class AppModel {
         ).compacted()
     }
 
-    private func updatedCategoryAggregates(
+    nonisolated private static func updatedCategoryAggregates(
         previous snapshot: ScanSnapshot,
         items: [ScannedItem]
     ) -> [CategoryAggregate]? {

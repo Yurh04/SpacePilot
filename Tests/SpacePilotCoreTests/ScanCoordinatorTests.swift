@@ -446,6 +446,22 @@ final class ScanCoordinatorTests: XCTestCase {
         XCTAssertTrue(snapshot.items.contains { $0.id == item.id })
     }
 
+    func testDeveloperAIRefreshSkipsIdentityReadsForRetainedInventory() async throws {
+        let home = try TemporaryTree(files: [:])
+        _ = try TestAppBuilder.make(
+            in: home.url.appending(path: "Applications", directoryHint: .isDirectory),
+            name: "Retained", bundleID: "com.example.retained", version: "1", executableBytes: 16
+        )
+        let reader = SharedGroupIdentityReader(bundleIdentifiers: [])
+        let coordinator = ScanCoordinator(homeDirectory: home.url, store: InMemorySnapshotStore(),
+                                          identityReader: reader)
+        let inventory = try await coordinator.collectScan(scope: .applications)
+        XCTAssertFalse(inventory.applications.isEmpty)
+        let refreshed = try await coordinator.collectScan(scope: .developerAI)
+        XCTAssertTrue(reader.readApplicationIDs.isEmpty)
+        XCTAssertEqual(Set(refreshed.applications.map(\.url)), Set(inventory.applications.map(\.url)))
+    }
+
     func testDeveloperAIScopeDoesNotReplaceOnDemandApplicationDetails()
         async throws
     {
