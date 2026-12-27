@@ -32,6 +32,10 @@ public struct CleanupExecutor<Mover: TrashMoving>: CleanupExecuting {
     }
 
     public func execute(plan: CleanupPlan) async throws -> CleanupTransaction {
+        try await execute(plan: plan, stillValid: { _, _ in true })
+    }
+
+    func execute(plan: CleanupPlan, stillValid: @Sendable (CleanupCandidate, URL) -> Bool) async throws -> CleanupTransaction {
         let before = try? VolumeScanner().scan()
         var outcomes: [CleanupOutcome] = []
         for candidate in plan.candidates {
@@ -73,7 +77,7 @@ public struct CleanupExecutor<Mover: TrashMoving>: CleanupExecuting {
                 continue
             }
 
-            guard identityStillMatches(candidate, at: canonicalURL) else {
+            guard identityStillMatches(candidate, at: canonicalURL), stillValid(candidate, canonicalURL) else {
                 outcomes.append(outcome(
                     for: candidate,
                     status: .skippedChanged,

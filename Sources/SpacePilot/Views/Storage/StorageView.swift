@@ -15,6 +15,8 @@ struct StorageView: View {
     var openApplications: (() -> Void)? = nil
     var openGrowth: ((StorageChangeTimeRange) -> Void)? = nil
 
+    var cleanFiles: ((FileCleanupReview) async -> String)?
+
     private struct ChangeRequest: Equatable, Sendable {
         let history: StorageChangeHistory
         let timeRange: StorageChangeTimeRange
@@ -75,7 +77,7 @@ struct StorageView: View {
                 }
             }
             .sheet(isPresented: $showingFileAnalysis) {
-                FileAnalysisView()
+                FileAnalysisView(cleanFiles: cleanFiles)
             }
             .onChange(of: categorySelection) {
                 selectedItemIDs.removeAll()

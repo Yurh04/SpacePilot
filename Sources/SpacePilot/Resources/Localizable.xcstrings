@@ -223,10 +223,64 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅对同尺寸的常见媒体、PDF、压缩包和磁盘镜像等做本地 SHA-256 校验。跳过硬链接、日志和聊天目录。" } }
       }
     },
+    "ui.fileKeep": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "保留" } }
+      }
+    },
+    "ui.fileRestricted": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Only standalone local files in Downloads, Desktop, Documents, Pictures, Movies or Music can move to Trash." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅可清理下载、桌面、文稿、图片、影片或音乐中的本地独立文件。" } }
+      }
+    },
+    "ui.fileLast": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep at least one copy in each group." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "每组至少保留一份。" } }
+      }
+    },
+    "ui.fileCheck": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Rechecking selected files…" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在重新校验所选文件…" } }
+      }
+    },
+    "ui.fileRefused": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Cannot verify the files or retained copy. Analyze again before moving anything." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无法确认文件或保留副本的安全性，未移动文件。请重新分析。" } }
+      }
+    },
+    "ui.filePartialMove": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Some files were skipped or failed. See History for details." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "部分项目跳过或失败，请查看清理历史。" } }
+      }
+    },
+    "ui.fileHistoryError": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Could not update history or storage. Check the Trash and analyze again." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "历史或储存信息更新失败，请检查废纸篓并重新分析。" } }
+      }
+    },
+    "ui.filePersonal": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "I reviewed the paths and understand these may be personal files." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "我已核对路径，了解这些项目可能包含个人文件。" } }
+      }
+    },
+    "ui.fileMovedNote": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Check the Trash to restore files. Space may not be freed immediately." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "可从废纸篓恢复，磁盘空间可能不会立即释放。" } }
+      }
+    },
     "ui.fileEstimate": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Extra copies count logical bytes. Shared blocks can reduce actual savings. No files are deleted." } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "多余副本按文件大小估算，共享数据块可能使实际释放量更低。此处不会删除文件。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Extra copies use logical size. Keep at least one file per group." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "多余副本按文件大小估算，每组至少保留一份。" } }
       }
     },
     "ui.fileChoice": {

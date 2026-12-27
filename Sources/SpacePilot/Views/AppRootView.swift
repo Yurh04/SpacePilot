@@ -150,7 +150,8 @@ struct AppRootView: View {
                 categorySelection: $model.storageCategorySelection,
                 reviewCleanup: model.prepareApplicationCacheCleanup,
                 openApplications: { model.selection = .applications },
-                openGrowth: { growthRange = $0 }
+                openGrowth: { growthRange = $0 },
+                cleanFiles: model.cleanAnalyzedFiles
             )
         case .applications:
             ApplicationsView(

@@ -642,7 +642,16 @@
 "ui.fileLimit" = "At least";
 "ui.fileLargeHint" = "Rank regular files by size. Only metadata is read. Hidden files, packages, links and cloud items are excluded.";
 "ui.fileDuplicateHint" = "Checks same-size media, PDFs, archives and disk images locally with SHA-256. Skips hard links, logs and chat folders.";
-"ui.fileEstimate" = "Extra copies count logical bytes. Shared blocks can reduce actual savings. No files are deleted.";
+"ui.fileKeep" = "Keep";
+"ui.fileRestricted" = "Only standalone local files in Downloads, Desktop, Documents, Pictures, Movies or Music can move to Trash.";
+"ui.fileLast" = "Keep at least one copy in each group.";
+"ui.fileCheck" = "Rechecking selected files…";
+"ui.fileRefused" = "Cannot verify the files or retained copy. Analyze again before moving anything.";
+"ui.filePartialMove" = "Some files were skipped or failed. See History for details.";
+"ui.fileHistoryError" = "Could not update history or storage. Check the Trash and analyze again.";
+"ui.filePersonal" = "I reviewed the paths and understand these may be personal files.";
+"ui.fileMovedNote" = "Check the Trash to restore files. Space may not be freed immediately.";
+"ui.fileEstimate" = "Extra copies use logical size. Keep at least one file per group.";
 "ui.fileChoice" = "Choose a local folder and a minimum file size.";
 "ui.fileNoHits" = "No matches in the analyzed range";
 "ui.fileNoFilter" = "No matching names or paths";

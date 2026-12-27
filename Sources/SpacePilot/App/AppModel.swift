@@ -664,6 +664,41 @@ final class AppModel {
         }
     }
 
+    func cleanAnalyzedFiles(_ review: FileCleanupReview) async -> String {
+        guard let runtime, let snapshot = latestSnapshot, !isCleaning else { return L10n.text(.fileRefused) }
+        isCleaning = true
+        defer {
+            isCleaning = false
+            startPendingAutomaticRefreshIfNeeded()
+        }
+        do {
+            let (plan, transaction) = try await review.execute(
+                snapshot: snapshot, explanation: L10n.text(review.entries.first?.keeper == nil ? .fileBig : .fileTwins)
+            )
+            latestCleanupTransaction = transaction
+            let moved = transaction.outcomes.filter { $0.status == .movedToTrash }.count
+            var message = L10n.movedCount(moved) + " · " + L10n.text(
+                transaction.summary == .success ? .fileMovedNote : .filePartialMove
+            )
+            do {
+                try await runtime.store.save(transaction: transaction)
+                cleanupHistory = try await runtime.store.cleanupHistory()
+                if latestSnapshot?.id == snapshot.id,
+                   let updated = await Task.detached(operation: {
+                       Self.snapshotAfterCleanup(snapshot, plan: plan, transaction: transaction)
+                   }).value, latestSnapshot?.id == snapshot.id {
+                    try await runtime.store.save(snapshot: updated)
+                    if latestSnapshot?.id == snapshot.id { apply(snapshot: updated) }
+                }
+            } catch {
+                message = L10n.movedCount(moved) + " · " + L10n.text(.fileHistoryError)
+            }
+            return message
+        } catch {
+            return L10n.text(.fileRefused)
+        }
+    }
+
     func executePreparedCleanup(selectedIDs: Set<UUID>, confirmSensitive: Bool) {
         guard let runtime, let snapshot = latestSnapshot, !isCleaning else { return }
         let candidateItems = cleanupCandidates.map(\.item)
@@ -726,7 +761,7 @@ final class AppModel {
                 cleanupHistory = try await runtime.store.cleanupHistory()
                 Self.logger.info("Cleanup finished: \(transaction.summary.rawValue, privacy: .public)")
                 showingCleanupConfirmation = false
-                if let updated = snapshotAfterCleanup(
+                if let updated = Self.snapshotAfterCleanup(
                     snapshot,
                     plan: plan,
                     transaction: transaction
@@ -1112,7 +1147,7 @@ final class AppModel {
         return .applications
     }
 
-    private func snapshotAfterCleanup(
+    private nonisolated static func snapshotAfterCleanup(
         _ snapshot: ScanSnapshot,
         plan: CleanupPlan,
         transaction: CleanupTransaction

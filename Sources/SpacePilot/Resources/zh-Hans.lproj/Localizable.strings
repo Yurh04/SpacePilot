@@ -642,7 +642,16 @@
 "ui.fileLimit" = "不小于";
 "ui.fileLargeHint" = "按文件大小排序，仅读取元数据。跳过隐藏项、应用包、链接和云端项目。";
 "ui.fileDuplicateHint" = "仅对同尺寸的常见媒体、PDF、压缩包和磁盘镜像等做本地 SHA-256 校验。跳过硬链接、日志和聊天目录。";
-"ui.fileEstimate" = "多余副本按文件大小估算，共享数据块可能使实际释放量更低。此处不会删除文件。";
+"ui.fileKeep" = "保留";
+"ui.fileRestricted" = "仅可清理下载、桌面、文稿、图片、影片或音乐中的本地独立文件。";
+"ui.fileLast" = "每组至少保留一份。";
+"ui.fileCheck" = "正在重新校验所选文件…";
+"ui.fileRefused" = "无法确认文件或保留副本的安全性，未移动文件。请重新分析。";
+"ui.filePartialMove" = "部分项目跳过或失败，请查看清理历史。";
+"ui.fileHistoryError" = "历史或储存信息更新失败，请检查废纸篓并重新分析。";
+"ui.filePersonal" = "我已核对路径，了解这些项目可能包含个人文件。";
+"ui.fileMovedNote" = "可从废纸篓恢复，磁盘空间可能不会立即释放。";
+"ui.fileEstimate" = "多余副本按文件大小估算，每组至少保留一份。";
 "ui.fileChoice" = "请选择一个本地文件夹和大小下限。";
 "ui.fileNoHits" = "已分析范围内没有匹配结果";
 "ui.fileNoFilter" = "没有匹配的名称或路径";

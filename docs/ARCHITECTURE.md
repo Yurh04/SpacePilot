@@ -124,3 +124,5 @@ AppDirectoryIndex 在内存中维护一个活动根目录及独立 FSEvents 订�
 StorageView 的文件分析面板维护两个独立页面状态，切换目录后同时重置。仅显式操作启动 FileAnalysis.scan，不依赖压缩的最大项目投影，不修改 SQLite 或 FSEvents。扫描和过滤在非 MainActor 异步方法执行。候选或待遍历目录达到 50,000 项上限时显示范围提示，无法读取或变化的条目单独计数。界面每次显示 100 个文件或分组。
 
 大文件按设备内 inode 去重。重复分析仅对同大小的允许类型候选进行 512 KiB 分块校验，打开时禁止跟随路径中的符号链接，核对设备、inode、大小、修改时间和状态变化时间。读取前后及返回重复组前检查文件身份。取消只丢弃当前分析，不产生清理计划。使用 readdir 和 fstatat 逐项读取目录并检查取消，仅对达到阈值的文件查询 iCloud 属性。耗时取决于目录规模及单次系统调用延迟。
+
+手动勾选后由 FileCleanupReview.prepare 在后台复核，产生只在内存中有效的确认清单。AppModel.cleanAnalyzedFiles 使用统一清理互斥状态，CleanupExecutor 在原有检查后逐项调用额外的身份与保留副本检查，通过 FileManagerTrashMover 移至废纸篓。事务保存到清理历史，仅在快照仍匹配时更新储存视图，两个分析模式均清空旧结果。历史保存失败会单独提示已移动数量。

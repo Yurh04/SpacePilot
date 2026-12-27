@@ -40,7 +40,16 @@ enum L10n {
         static let fileLimit = Self(key: "ui.fileLimit", english: "At least")
         static let fileLargeHint = Self(key: "ui.fileLargeHint", english: "Rank regular files by size. Only metadata is read. Hidden files, packages, links and cloud items are excluded.")
         static let fileDuplicateHint = Self(key: "ui.fileDuplicateHint", english: "Checks same-size media, PDFs, archives and disk images locally with SHA-256. Skips hard links, logs and chat folders.")
-        static let fileEstimate = Self(key: "ui.fileEstimate", english: "Extra copies count logical bytes. Shared blocks can reduce actual savings. No files are deleted.")
+        static let fileKeep = Self(key: "ui.fileKeep", english: "Keep")
+        static let fileRestricted = Self(key: "ui.fileRestricted", english: "Only standalone local files in Downloads, Desktop, Documents, Pictures, Movies or Music can move to Trash.")
+        static let fileLast = Self(key: "ui.fileLast", english: "Keep at least one copy in each group.")
+        static let fileCheck = Self(key: "ui.fileCheck", english: "Rechecking selected files…")
+        static let fileRefused = Self(key: "ui.fileRefused", english: "Cannot verify the files or retained copy. Analyze again before moving anything.")
+        static let filePartialMove = Self(key: "ui.filePartialMove", english: "Some files were skipped or failed. See History for details.")
+        static let fileHistoryError = Self(key: "ui.fileHistoryError", english: "Could not update history or storage. Check the Trash and analyze again.")
+        static let filePersonal = Self(key: "ui.filePersonal", english: "I reviewed the paths and understand these may be personal files.")
+        static let fileMovedNote = Self(key: "ui.fileMovedNote", english: "Check the Trash to restore files. Space may not be freed immediately.")
+        static let fileEstimate = Self(key: "ui.fileEstimate", english: "Extra copies use logical size. Keep at least one file per group.")
         static let fileChoice = Self(key: "ui.fileChoice", english: "Choose a local folder and a minimum file size.")
         static let fileNoHits = Self(key: "ui.fileNoHits", english: "No matches in the analyzed range")
         static let fileNoFilter = Self(key: "ui.fileNoFilter", english: "No matching names or paths")
@@ -504,6 +513,15 @@ enum L10n {
         "ui.fileLimit",
         "ui.fileLargeHint",
         "ui.fileDuplicateHint",
+        "ui.fileKeep",
+        "ui.fileRestricted",
+        "ui.fileLast",
+        "ui.fileCheck",
+        "ui.fileRefused",
+        "ui.filePartialMove",
+        "ui.fileHistoryError",
+        "ui.filePersonal",
+        "ui.fileMovedNote",
         "ui.fileEstimate",
         "ui.fileChoice",
         "ui.fileNoHits",

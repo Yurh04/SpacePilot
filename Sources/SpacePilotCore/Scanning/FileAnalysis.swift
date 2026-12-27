@@ -10,10 +10,11 @@ public struct AnalyzedFile: Identifiable, Sendable {
     public let size: Int64
     public let allocated: Int64
     public let modified: Date
-    fileprivate let identity: FileIdentity
+    let identity: FileIdentity
 }
 
-private struct FileIdentity: Equatable, Sendable {
+struct FileIdentity: Equatable, Sendable {
+    let links: nlink_t
     let device: dev_t
     let inode: ino_t
     let size: Int64
@@ -23,6 +24,7 @@ private struct FileIdentity: Equatable, Sendable {
     let changeNanos: Int
 
     init(_ s: stat) {
+        links = s.st_nlink
         device = s.st_dev
         inode = s.st_ino
         size = s.st_size
@@ -93,7 +95,7 @@ public enum FileAnalysis {
         "pdf","zip","7z","rar","dmg","pkg","iso","tar","gz","xz","bz2"
     ]
 
-    private static func excluded(_ name: String) -> Bool {
+    static func excluded(_ name: String) -> Bool {
         let part = name.lowercased()
         return part.hasPrefix(".") || ["library","messages","logs","log","chat","chats","conversations",
             "transcripts","sessions","xwechat_files","wechat","wechat files","plugins","skills",
@@ -259,7 +261,7 @@ public enum FileAnalysis {
         return result
     }
 
-    private static func fingerprint(_ file: AnalyzedFile, progress: (Int64) -> Void) throws -> SHA256.Digest {
+    static func fingerprint(_ file: AnalyzedFile, progress: (Int64) -> Void) throws -> SHA256.Digest {
         let fd = open(file.url.path, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW_ANY)
         guard fd >= 0 else { throw Failure.unavailable }
         defer { close(fd) }

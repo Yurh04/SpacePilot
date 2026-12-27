@@ -16,7 +16,7 @@
 
 | 用途 | 主要文件 | 对应测试 |
 | --- | --- | --- |
-| 大文件与重复文件 | `Sources/SpacePilotCore/Scanning/FileAnalysis.swift`、`Views/Storage/FileAnalysisView.swift`、`StorageView.swift` | `FileAnalysisTests.swift`、`StorageWorkbenchArchitectureTests.swift` |
+| 大文件与重复文件 | `Sources/SpacePilotCore/Scanning/FileAnalysis.swift`、`Cleanup/FileCleanupReview.swift`、`Views/Storage/FileAnalysisView.swift`、`StorageView.swift` | `FileCleanupReviewTests.swift`、`FileAnalysisTests.swift`、`StorageWorkbenchArchitectureTests.swift` |
 | 运行时依赖组装 | `Sources/SpacePilotCore/Scanning/SpacePilotRuntime.swift` | `PackageSmokeTests.swift` |
 | 扫描范围和管线 | `Sources/SpacePilotCore/Scanning/ScanCoordinator.swift` | `ScanCoordinatorTests.swift`、`ScanScopeArchitectureTests.swift` |
 | 有数量限制的目录遍历 | `Sources/SpacePilotCore/Scanning/DirectoryScanner.swift` | `DirectoryScannerTests.swift` |
