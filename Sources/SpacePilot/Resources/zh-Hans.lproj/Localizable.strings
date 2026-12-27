@@ -606,3 +606,5 @@
 "ui.appContainerHelp" = "重新读取应用容器，macOS 可能请求授权。无法访问时保留已有结果。";
 
 "ui.appAccessPending" = "等待系统访问，已保留原结果";
+
+"ui.appAnalysisQueued" = "等待分析";

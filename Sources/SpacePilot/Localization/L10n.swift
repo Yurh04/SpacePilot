@@ -8,6 +8,7 @@ enum L10n {
         static let appContainerUnavailable = Self(key: "ui.appContainerUnavailable", english: "Container unavailable")
         static let appUpdateSize = Self(key: "ui.appUpdateSize", english: "Update size")
         static let appContainerHelp = Self(key: "ui.appContainerHelp", english: "Read app containers again. macOS may ask for permission. Previous results are kept if access fails.")
+        static let appAnalysisQueued = Self(key: "ui.appAnalysisQueued", english: "Analysis queued")
         static let appAccessPending = Self(key: "ui.appAccessPending", english: "Waiting for system access")
         static let appAnalysisRetry = Self(key: "ui.appAnalysisRetry", english: "Retry")
         static let appAnalysisTimeout = Self(key: "ui.appAnalysisTimeout", english: "Analysis timed out")
@@ -396,6 +397,7 @@ enum L10n {
         "ui.appContainerUnavailable",
         "ui.appUpdateSize",
         "ui.appContainerHelp",
+        "ui.appAnalysisQueued",
         "ui.appAccessPending",
         "ui.appAnalysisRetry",
         "ui.appAnalysisTimeout",

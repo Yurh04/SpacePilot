@@ -606,3 +606,5 @@
 "ui.appContainerHelp" = "Read app containers again. macOS may ask for permission. Previous results are kept if access fails.";
 
 "ui.appAccessPending" = "Waiting for system access";
+
+"ui.appAnalysisQueued" = "Analysis queued";

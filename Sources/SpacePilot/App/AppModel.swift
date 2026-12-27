@@ -554,6 +554,9 @@ final class AppModel {
     }
 
     func analyzeApplication(_ projection: ApplicationProjection) {
+        // Browsing another row must not cancel a user-requested refresh.
+        // The view resubmits only its current selection when this read ends.
+        if let active = analyzingApplicationID, pendingContainerReads.contains(active) { return }
         guard !timedOutApplicationIDs.contains(projection.id), containerIssues[projection.id] == nil else { return }
         // Coalesce quick re-entry after automatic inventory churn. A manual
         // refresh explicitly clears the timestamp, bypassing this grace period.

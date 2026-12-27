@@ -31,6 +31,12 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "重新读取应用容器，macOS 可能请求授权。无法访问时保留已有结果。" } }
       }
     },
+    "ui.appAnalysisQueued": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Analysis queued" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "等待分析" } }
+      }
+    },
     "ui.appAccessPending": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Waiting for system access" } },

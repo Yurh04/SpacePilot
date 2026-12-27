@@ -74,6 +74,9 @@ struct ApplicationsView: View {
             )
 
             let selected = selectedApplication(in: applications)
+            let waiting = analyzingApplicationID.map {
+                $0 != selected?.id && pendingContainerReads.contains($0)
+            } ?? false
             HSplitView {
                 ApplicationListPane(
                     applications: applications,
@@ -89,6 +92,7 @@ struct ApplicationsView: View {
                     ApplicationDetail(
                         projection: application,
                         isAnalyzing: analyzingApplicationID == application.id,
+                        waitingForRefresh: waiting,
                         analysisCompletedAt: applicationAnalysisDates[application.id],
                         timedOut: timedOutApplicationIDs.contains(application.id),
                         containerIssue: containerIssues[application.id],
@@ -109,10 +113,10 @@ struct ApplicationsView: View {
                 }
             }
             .navigationTitle(L10n.applications())
-            .onChange(of: DetailSelection(id: selected?.id, count: selected?.associations.count),
-                      initial: true) { _, _ in
+            .onChange(of: DetailSelection(id: selected?.id, count: selected?.associations.count,
+                                          waitingForRefresh: waiting), initial: true) { _, _ in
                 if selectedApplicationID != selected?.id { selectedApplicationID = selected?.id }
-                if let selected { analyze(selected) }
+                if !waiting, let selected { analyze(selected) }
             }
         } else if hasSnapshot {
             ProgressView(L10n.preparingSummary())
@@ -126,6 +130,7 @@ struct ApplicationsView: View {
     private struct DetailSelection: Equatable {
         let id: UUID?
         let count: Int?
+        let waitingForRefresh: Bool
     }
 
     private func selectedApplication(
@@ -283,6 +288,7 @@ private struct ApplicationListRow: View {
 private struct ApplicationDetail: View {
     let projection: ApplicationProjection
     let isAnalyzing: Bool
+    let waitingForRefresh: Bool
     let analysisCompletedAt: Date?
     let timedOut: Bool
     let containerIssue: ContainerReadIssue?
@@ -482,13 +488,24 @@ private struct ApplicationDetail: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
-            Button(action: retryAnalysis) {
-                Label(L10n.text(.appUpdateSize), systemImage: "arrow.clockwise")
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .help(L10n.text(.appContainerHelp))
+            updateSizeButton
+        } else if waitingForRefresh {
+            Label(L10n.text(.appAnalysisQueued), systemImage: "clock")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else {
+            // A superseded read may have neither a result nor an error.
+            updateSizeButton
         }
+    }
+
+    private var updateSizeButton: some View {
+        Button(action: retryAnalysis) {
+            Label(L10n.text(.appUpdateSize), systemImage: "arrow.clockwise")
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .help(L10n.text(.appContainerHelp))
     }
 
     private func expansionBinding(

@@ -61,6 +61,43 @@ final class ApplicationAnalysisTests: XCTestCase {
         XCTAssertEqual(model.latestSnapshot?.applications.first?.logicalSize, 7)
     }
 
+    func testBrowsingAnotherAppAndDoubleClickDoNotSupersedeManualUpdate() async throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try SQLiteIndexStore(url: home.appending(path: "test.sqlite"))
+        let application = app(id: UUID())
+        let other = ApplicationRecord(name: "Other", bundleIdentifier: "com.example.other", version: "1",
+                                      url: URL(filePath: "/Applications/Other.app"), executableURL: nil, allocatedSize: 1)
+        let initial = ScanSnapshot(completedAt: .now, volume: nil, items: [], applications: [application, other],
+                                   aiApplications: [], plugins: [], skills: [], coverage: .complete)
+        let runtime = SpacePilotRuntime(homeDirectory: home, store: store, coordinator: ScanCoordinator { _ in initial })
+        let model = AppModel(runtime: runtime, homeDirectory: home, discoverAITools: { _, _ in [] })
+        model.latestSnapshot = initial
+        let gate = AnalysisGate()
+        let selection = ApplicationProjection(application: application, totalSize: 1, associations: [])
+        let second = ApplicationProjection(application: other, totalSize: 1, associations: [])
+        model.analyzeDetails = { _, app, _, policy in
+            if policy == .refresh { await gate.wait() }
+            return ApplicationDetailAnalysis(applicationID: app.id, applicationLogicalSize: 7, items: [], associations: [])
+        }
+        model.retryAnalysis(selection)
+        model.retryAnalysis(selection)
+        model.analyzeApplication(second)
+        XCTAssertEqual(model.analyzingApplicationID, application.id)
+        model.analyzeApplication(selection)
+        XCTAssertEqual(model.pendingContainerReads, [application.id])
+        await gate.release()
+        for _ in 0..<200 where model.analyzingApplicationID != nil { try await Task.sleep(for: .milliseconds(10)) }
+        let calls = await gate.calls
+        XCTAssertEqual(calls, 1)
+        XCTAssertTrue(model.pendingContainerReads.isEmpty)
+        XCTAssertEqual(model.latestSnapshot?.applications.first(where: { $0.id == application.id })?.logicalSize, 7)
+        XCTAssertNotNil(model.applicationAnalysisDates[application.id])
+        model.analyzeApplication(second)
+        for _ in 0..<200 where model.analyzingApplicationID != nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertNotNil(model.applicationAnalysisDates[other.id])
+    }
+
     func testManualTimeoutPreventsDuplicateReadsUntilKernelCallReturns() async throws {
         let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: home) }
@@ -136,7 +173,9 @@ final class ApplicationAnalysisTests: XCTestCase {
 private actor AnalysisGate {
     private var continuation: CheckedContinuation<Void, Never>?
     private var released = false
+    private(set) var calls = 0
     func wait() async {
+        calls += 1
         if !released { await withCheckedContinuation { continuation = $0 } }
     }
     func release() {
