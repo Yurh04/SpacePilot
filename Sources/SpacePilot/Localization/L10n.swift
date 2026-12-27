@@ -30,6 +30,40 @@ enum L10n {
         static let themeSystem = Self(key: "ui.themeSystem", english: "System")
         static let themeLight = Self(key: "ui.themeLight", english: "Light")
         static let themeDark = Self(key: "ui.themeDark", english: "Dark")
+        static let fileAnalysis = Self(key: "ui.fileAnalysis", english: "File analysis")
+        static let fileTools = Self(key: "ui.fileTools", english: "Large & duplicate files")
+        static let fileBig = Self(key: "ui.fileBig", english: "Large files")
+        static let fileTwins = Self(key: "ui.fileTwins", english: "Duplicates")
+        static let fileStart = Self(key: "ui.fileStart", english: "Analyze")
+        static let fileRepeat = Self(key: "ui.fileRepeat", english: "Analyze again")
+        static let filePick = Self(key: "ui.filePick", english: "Choose folder…")
+        static let fileLimit = Self(key: "ui.fileLimit", english: "At least")
+        static let fileLargeHint = Self(key: "ui.fileLargeHint", english: "Rank regular files by size. Only metadata is read. Hidden files, packages, links and cloud items are excluded.")
+        static let fileDuplicateHint = Self(key: "ui.fileDuplicateHint", english: "Checks same-size media, PDFs, archives and disk images locally with SHA-256. Skips hard links, logs and chat folders.")
+        static let fileEstimate = Self(key: "ui.fileEstimate", english: "Extra copies count logical bytes. Shared blocks can reduce actual savings. No files are deleted.")
+        static let fileChoice = Self(key: "ui.fileChoice", english: "Choose a local folder and a minimum file size.")
+        static let fileNoHits = Self(key: "ui.fileNoHits", english: "No matches in the analyzed range")
+        static let fileNoFilter = Self(key: "ui.fileNoFilter", english: "No matching names or paths")
+        static let fileCounting = Self(key: "ui.fileCounting", english: "Checking entries")
+        static let fileChecking = Self(key: "ui.fileChecking", english: "Verifying files")
+        static let fileStopped = Self(key: "ui.fileStopped", english: "Analysis cancelled")
+        static let fileBadRoot = Self(key: "ui.fileBadRoot", english: "Choose a local folder outside system, hidden and private data directories. The entire home folder is not supported.")
+        static let fileUnreadable = Self(key: "ui.fileUnreadable", english: "Cannot read this folder. Check access or choose a different folder.")
+        static let filePartial = Self(key: "ui.filePartial", english: "Limited coverage · Unreadable or changed")
+        static let fileCapped = Self(key: "ui.fileCapped", english: "Candidate limit reached. Choose a smaller folder.")
+        static let fileIgnored = Self(key: "ui.fileIgnored", english: "Excluded")
+        static let fileCount = Self(key: "ui.fileCount", english: "Files")
+        static let fileGroupCount = Self(key: "ui.fileGroupCount", english: "Groups")
+        static let fileExtra = Self(key: "ui.fileExtra", english: "Extra copies")
+        static let fileLogical = Self(key: "ui.fileLogical", english: "File size")
+        static let filePhysical = Self(key: "ui.filePhysical", english: "On disk")
+        static let fileFilter = Self(key: "ui.fileFilter", english: "Filter by name or path")
+        static let fileCopies = Self(key: "ui.fileCopies", english: "Copies")
+        static let fileMore = Self(key: "ui.fileMore", english: "Show more")
+        static let fileFinish = Self(key: "ui.fileFinish", english: "Done")
+        static let fileOpen = Self(key: "ui.fileOpen", english: "Show in Finder")
+        static let fileCollapse = Self(key: "ui.fileCollapse", english: "Collapse")
+        static let fileExpand = Self(key: "ui.fileExpand", english: "Show copies")
         static let wxTitle = Self(key: "ui.wxTitle", english: "WeChat data")
         static let wxScope = Self(key: "ui.wxScope", english: "Main container only · Disk usage")
         static let wxNote = Self(key: "ui.wxNote", english: "Read-only estimates by directory. Attachments may include images or other media. No message contents are read.")
@@ -460,6 +494,40 @@ enum L10n {
         "ui.themeSystem",
         "ui.themeLight",
         "ui.themeDark",
+        "ui.fileAnalysis",
+        "ui.fileTools",
+        "ui.fileBig",
+        "ui.fileTwins",
+        "ui.fileStart",
+        "ui.fileRepeat",
+        "ui.filePick",
+        "ui.fileLimit",
+        "ui.fileLargeHint",
+        "ui.fileDuplicateHint",
+        "ui.fileEstimate",
+        "ui.fileChoice",
+        "ui.fileNoHits",
+        "ui.fileNoFilter",
+        "ui.fileCounting",
+        "ui.fileChecking",
+        "ui.fileStopped",
+        "ui.fileBadRoot",
+        "ui.fileUnreadable",
+        "ui.filePartial",
+        "ui.fileCapped",
+        "ui.fileIgnored",
+        "ui.fileCount",
+        "ui.fileGroupCount",
+        "ui.fileExtra",
+        "ui.fileLogical",
+        "ui.filePhysical",
+        "ui.fileFilter",
+        "ui.fileCopies",
+        "ui.fileMore",
+        "ui.fileFinish",
+        "ui.fileOpen",
+        "ui.fileCollapse",
+        "ui.fileExpand",
         "ui.wxTitle",
         "ui.wxScope",
         "ui.wxNote",

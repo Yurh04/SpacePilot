@@ -163,6 +163,210 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "深色" } }
       }
     },
+    "ui.fileAnalysis": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "File analysis" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "文件分析" } }
+      }
+    },
+    "ui.fileTools": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Large & duplicate files" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "大文件与重复文件" } }
+      }
+    },
+    "ui.fileBig": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Large files" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "大文件" } }
+      }
+    },
+    "ui.fileTwins": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Duplicates" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "重复文件" } }
+      }
+    },
+    "ui.fileStart": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Analyze" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "开始分析" } }
+      }
+    },
+    "ui.fileRepeat": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Analyze again" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "重新分析" } }
+      }
+    },
+    "ui.filePick": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose folder…" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "选择文件夹…" } }
+      }
+    },
+    "ui.fileLimit": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "At least" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "不小于" } }
+      }
+    },
+    "ui.fileLargeHint": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Rank regular files by size. Only metadata is read. Hidden files, packages, links and cloud items are excluded." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "按文件大小排序，仅读取元数据。跳过隐藏项、应用包、链接和云端项目。" } }
+      }
+    },
+    "ui.fileDuplicateHint": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Checks same-size media, PDFs, archives and disk images locally with SHA-256. Skips hard links, logs and chat folders." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅对同尺寸的常见媒体、PDF、压缩包和磁盘镜像等做本地 SHA-256 校验。跳过硬链接、日志和聊天目录。" } }
+      }
+    },
+    "ui.fileEstimate": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Extra copies count logical bytes. Shared blocks can reduce actual savings. No files are deleted." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "多余副本按文件大小估算，共享数据块可能使实际释放量更低。此处不会删除文件。" } }
+      }
+    },
+    "ui.fileChoice": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose a local folder and a minimum file size." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请选择一个本地文件夹和大小下限。" } }
+      }
+    },
+    "ui.fileNoHits": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No matches in the analyzed range" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已分析范围内没有匹配结果" } }
+      }
+    },
+    "ui.fileNoFilter": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No matching names or paths" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有匹配的名称或路径" } }
+      }
+    },
+    "ui.fileCounting": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Checking entries" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在检查项目" } }
+      }
+    },
+    "ui.fileChecking": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Verifying files" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在校验文件" } }
+      }
+    },
+    "ui.fileStopped": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Analysis cancelled" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "分析已取消" } }
+      }
+    },
+    "ui.fileBadRoot": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose a local folder outside system, hidden and private data directories. The entire home folder is not supported." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请选择本地普通文件夹，避开系统、隐藏及隐私目录。不支持整个用户主目录。" } }
+      }
+    },
+    "ui.fileUnreadable": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Cannot read this folder. Check access or choose a different folder." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无法读取该文件夹，请检查权限或更换目录。" } }
+      }
+    },
+    "ui.filePartial": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Limited coverage · Unreadable or changed" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "覆盖范围有限 · 无法读取或已变化" } }
+      }
+    },
+    "ui.fileCapped": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Candidate limit reached. Choose a smaller folder." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已达候选数量上限，请缩小分析范围。" } }
+      }
+    },
+    "ui.fileIgnored": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Excluded" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已排除" } }
+      }
+    },
+    "ui.fileCount": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Files" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "文件数" } }
+      }
+    },
+    "ui.fileGroupCount": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Groups" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "重复组" } }
+      }
+    },
+    "ui.fileExtra": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Extra copies" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "多余副本" } }
+      }
+    },
+    "ui.fileLogical": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "File size" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "文件大小" } }
+      }
+    },
+    "ui.filePhysical": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "On disk" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "磁盘占用" } }
+      }
+    },
+    "ui.fileFilter": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Filter by name or path" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "筛选名称或路径" } }
+      }
+    },
+    "ui.fileCopies": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Copies" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "副本数" } }
+      }
+    },
+    "ui.fileMore": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Show more" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "显示更多" } }
+      }
+    },
+    "ui.fileFinish": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Done" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "完成" } }
+      }
+    },
+    "ui.fileOpen": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Show in Finder" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "在访达中显示" } }
+      }
+    },
+    "ui.fileCollapse": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Collapse" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "收起" } }
+      }
+    },
+    "ui.fileExpand": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Show copies" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "查看副本" } }
+      }
+    },
     "ui.wxTitle": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "WeChat data" } },

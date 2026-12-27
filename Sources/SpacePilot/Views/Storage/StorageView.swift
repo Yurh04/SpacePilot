@@ -29,6 +29,7 @@ struct StorageView: View {
         }
     }
 
+    @State private var showingFileAnalysis = false
     @State private var loadedChanges: (request: ChangeRequest, result: StorageChangeProjection)?
     @State private var selectedItemIDs: Set<UUID> = []
     @State private var selectedChangeIDs: Set<UUID> = []
@@ -50,8 +51,19 @@ struct StorageView: View {
                 Divider()
 
                 HStack(spacing: 0) {
-                    categoryBrowser(projection)
-                        .frame(width: Self.categoryColumnWidth)
+                    VStack(spacing: 0) {
+                        categoryBrowser(projection)
+                        Divider()
+                        Button {
+                            showingFileAnalysis = true
+                        } label: {
+                            Label(L10n.text(.fileTools), systemImage: "doc.on.doc")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .controlSize(.large)
+                        .padding(12)
+                    }
+                    .frame(width: Self.categoryColumnWidth)
 
                     Divider()
                     GeometryReader { proxy in
@@ -61,6 +73,9 @@ struct StorageView: View {
                     }
                     .frame(minWidth: 0)
                 }
+            }
+            .sheet(isPresented: $showingFileAnalysis) {
+                FileAnalysisView()
             }
             .onChange(of: categorySelection) {
                 selectedItemIDs.removeAll()

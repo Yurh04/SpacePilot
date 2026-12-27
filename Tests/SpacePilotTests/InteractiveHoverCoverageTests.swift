@@ -22,7 +22,7 @@ final class InteractiveHoverCoverageTests: XCTestCase {
             "Shared/CleanupConfirmationView.swift", "Shared/FinderReveal.swift",
             "Shared/InspectorDetailView.swift", "Shared/NativeTableDoubleClick.swift",
             "Shared/ScanStatusView.swift", "Shared/StorageItemRow.swift",
-            "Storage/StorageCapacityOverview.swift", "Storage/StorageView.swift"
+            "Storage/StorageCapacityOverview.swift", "Storage/StorageView.swift", "Storage/FileAnalysisView.swift"
         ]
         let views = repositoryRoot.appending(path: "Sources/SpacePilot/Views")
         let files = try XCTUnwrap(
