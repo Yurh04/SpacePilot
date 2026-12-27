@@ -70,6 +70,7 @@ struct FileAnalysisView: View {
 
 private struct AnalysisPage {
     var minimum: Int
+    var elapsed: Duration?
     var result: FileAnalysisResult?
     var visible: FileAnalysisResult?
     var message: L10n.Copy?
@@ -107,6 +108,11 @@ private struct AnalysisResults: View {
                 }
                 .fixedSize().disabled(page.busy)
                 Spacer()
+                if let elapsed = page.elapsed, !page.busy {
+                    Label(elapsed.formatted(.units(allowed: [.seconds], width: .abbreviated,
+                                                    fractionalPart: .show(length: 2))), systemImage: "timer")
+                        .monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                }
                 if page.result != nil && !page.busy {
                     TextField(L10n.text(.fileFilter), text: $page.query)
                         .textFieldStyle(.roundedBorder).frame(width: 196)
@@ -337,12 +343,14 @@ private struct AnalysisResults: View {
         task = Task {
             defer { page.progress = nil; task = nil }
             do {
+                let started = ContinuousClock.now
                 let result = try await FileAnalysis.scan(root: folder, mode: mode, minimumBytes: Int64(minimum) * 1_000_000) { value in
                     Task { @MainActor in
                         if generation == token && page.busy { page.progress = value }
                     }
                 }
                 try Task.checkCancellation()
+                page.elapsed = started.duration(to: .now)
                 page.result = result
                 page.visible = result
             } catch is CancellationError { page.message = .fileStopped }

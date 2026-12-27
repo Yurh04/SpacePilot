@@ -101,4 +101,51 @@ final class FileAnalysisTests: XCTestCase {
         do { _ = try await task.value; XCTFail("Cancelled result published") }
         catch is CancellationError {}
     }
+
+    func testParallelBatchesKeepNamesAndVisitExtensionlessDirectories() async throws {
+        var files = Dictionary(uniqueKeysWithValues: (0..<1100).map { ("item-\($0)", $0 + 1) })
+        files["Folder/录音.MP3"] = 1200
+        files["another.data/sub/copy.mp3"] = 1200
+        files["other.data"] = 1200
+        let tree = try TemporaryTree(files: files)
+        let root = tree.url.resolvingSymlinksInPath()
+        let large = try await FileAnalysis.scan(root: root, mode: .large, minimumBytes: 900)
+        XCTAssertEqual(large.files.count, 204)
+        XCTAssertEqual(large.inaccessible, 0)
+        for file in large.files where file.url.lastPathComponent.hasPrefix("item-") {
+            XCTAssertEqual(file.size, Int64(try XCTUnwrap(files[file.url.lastPathComponent])))
+        }
+        let duplicates = try await FileAnalysis.scan(root: root, mode: .duplicates, minimumBytes: 1)
+        XCTAssertEqual(duplicates.groups.count, 1)
+        XCTAssertEqual(duplicates.groups.first?.files.count, 2)
+        XCTAssertEqual(duplicates.examined, large.examined)
+        XCTAssertFalse(duplicates.truncated)
+    }
+
+    func testSampleMatchesStillRequireFullContentAndReview() async throws {
+        let tree = try TemporaryTree(files: [:])
+        let home = tree.url.resolvingSymlinksInPath()
+        let root = home.appending(path: "Downloads")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let length: UInt64 = 9 * 1024 * 1024
+        for (name, offset) in [("a.mov", length), ("b.mov", length), ("c.mov", length/2),
+                               ("d.mov", 0), ("e.mov", length-1)] {
+            let url = root.appending(path: name)
+            try Data().write(to: url)
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.truncate(atOffset: length)
+            if offset < length {
+                try handle.seek(toOffset: offset)
+                try handle.write(contentsOf: Data([1]))
+            }
+            try handle.close()
+        }
+        let report = try await FileAnalysis.scan(root: root, mode: .duplicates, minimumBytes: 1)
+        XCTAssertEqual(report.inaccessible, 0)
+        XCTAssertEqual(report.groups.count, 1)
+        let group = try XCTUnwrap(report.groups.first)
+        XCTAssertEqual(group.files.map { $0.url.lastPathComponent }, ["a.mov", "b.mov"])
+        let review = try await FileCleanupReview.prepare(report: report, selected: [group.files[1].url], home: home)
+        XCTAssertEqual(review.entries.first?.keeper?.url, group.files[0].url)
+    }
 }
