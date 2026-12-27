@@ -149,6 +149,18 @@ final class ApplicationCacheArchitectureTests: XCTestCase {
         XCTAssertFalse(navigation.contains("case developerTools"))
     }
 
+    func testWideCleanupAndStorageUseMiddleTruncationWithFullPathHelp() throws {
+        let views = repositoryRoot.appending(path: "Sources/SpacePilot/Views")
+        let row = try String(contentsOf: views.appending(path: "Shared/StorageItemRow.swift"), encoding: .utf8)
+        let storage = try String(contentsOf: views.appending(path: "Storage/StorageView.swift"), encoding: .utf8)
+        XCTAssertTrue(row.contains("if showsPath {"))
+        XCTAssertTrue(row.contains("StoragePathLabel(path: item.url.path"))
+        XCTAssertTrue(row.contains(".truncationMode(.middle)"))
+        XCTAssertTrue(row.contains(".help(path)"))
+        XCTAssertTrue(row.contains(".accessibilityLabel(path)"))
+        XCTAssertEqual(storage.components(separatedBy: "StoragePathLabel(path:").count - 1, 2)
+    }
+
     func testRecommendedCleanupKeepsItsActionBarVisibleAboveGlobalStatus() throws {
         let source = try String(
             contentsOf: repositoryRoot.appending(

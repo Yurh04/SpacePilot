@@ -233,21 +233,19 @@ struct StorageView: View {
                 .width(min: 120, ideal: 180)
                 if !compact {
                     TableColumn(L10n.location(), value: \.storageParentPath) { item in
-                        Text(item.storageParentPath)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        StoragePathLabel(path: item.storageParentPath)
                     }
                     .width(min: 120, ideal: 190)
                     TableColumn(L10n.risk(), value: \.risk) { item in
                         Text(verbatim: L10n.name(for: item.risk))
                     }
-                    .width(min: 90, ideal: 105)
+                    .width(min: 90, ideal: 105, max: 128)
                 }
                 TableColumn(L10n.space(), value: \.allocatedSize) { item in
                     Text(ByteCount.string(item.allocatedSize))
                         .monospacedDigit()
                 }
-                .width(min: 80, ideal: 95)
+                .width(min: 80, ideal: 95, max: 116)
             } rows: {
                 ForEach(visibleItems)
             }
@@ -348,17 +346,15 @@ struct StorageView: View {
                         }
                     }
                 }
-                .width(min: 114, ideal: compact ? 145 : 190)
+                .width(min: 114, ideal: showLocation ? 154 : (compact ? 145 : 190))
                 if showLocation {
                     TableColumn(
                         L10n.location(),
                         value: \.storageParentPath
                     ) { entry in
-                        Text(entry.storageParentPath)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        StoragePathLabel(path: entry.storageParentPath)
                     }
-                    .width(min: 120, ideal: 190)
+                    .width(min: 120, ideal: 226)
                 }
                 if !compact {
                     TableColumn(
@@ -371,7 +367,7 @@ struct StorageView: View {
                         )
                         .foregroundStyle(changeKindColor(entry.kind))
                     }
-                    .width(min: 80, ideal: 95)
+                    .width(min: 80, ideal: 95, max: 106)
                     TableColumn(
                         L10n.text(.storageChangesTime),
                         value: \.observedAt
@@ -379,7 +375,7 @@ struct StorageView: View {
                         Text(entry.observedAt, style: .relative)
                             .foregroundStyle(.secondary)
                     }
-                    .width(min: 85, ideal: 105)
+                    .width(min: 85, ideal: 105, max: 132)
                 }
                 TableColumn(
                     L10n.text(.storageChangesSize),
@@ -392,7 +388,7 @@ struct StorageView: View {
                         .foregroundStyle(entry.isHighlighted ? .orange : .primary)
                         .monospacedDigit()
                 }
-                .width(min: 100, ideal: 110)
+                .width(min: 100, ideal: 110, max: 130)
             } rows: {
                 ForEach(visibleChanges)
             }

@@ -95,7 +95,8 @@ final class AIWorkspacePresentationTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(contentsOf: root.appending(path: "Sources/SpacePilot/Views/DeveloperAI/AIManagementOverviewView.swift"), encoding: .utf8)
-        XCTAssertTrue(source.contains(".buttonStyle(.plain)\n                                .interactiveHover(cornerRadius: 10)"))
+        let modifiers = source.components(separatedBy: .whitespacesAndNewlines).joined()
+        XCTAssertTrue(modifiers.contains(".buttonStyle(.plain).interactiveHover(cornerRadius:10)"))
         XCTAssertEqual(source.components(separatedBy: ".interactiveHover").count - 1, 1,
             "Metric, health, duplication and update summary cards are read-only")
     }

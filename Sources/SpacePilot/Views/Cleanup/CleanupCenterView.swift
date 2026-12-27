@@ -87,6 +87,7 @@ private struct RecommendedCleanupView: View {
     let reviewCleanup: ([ScannedItem]) -> Void
 
     @State private var selectedItemIDs: Set<UUID> = []
+    @State private var showsPaths = false
 
     var body: some View {
         Group {
@@ -142,11 +143,12 @@ private struct RecommendedCleanupView: View {
                             .labelsHidden()
                             .toggleStyle(.checkbox)
                             .accessibilityLabel(owners[item.id]?.name ?? item.url.lastPathComponent)
-                        StorageItemRow(item: item, owner: owners[item.id])
+                        StorageItemRow(item: item, owner: owners[item.id], showsPath: showsPaths)
                     }
                     .padding(.vertical, 4)
                 }
                 .listStyle(.inset)
+                .onGeometryChange(for: Bool.self) { $0.size.width >= 840 } action: { showsPaths = $0 }
                 .frame(minHeight: 0, maxHeight: .infinity)
                 .layoutPriority(1)
                 .nativeTableHoverHighlight { filteredItems.indices.contains($0) }

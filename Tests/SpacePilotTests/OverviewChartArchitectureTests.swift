@@ -34,6 +34,9 @@ final class OverviewChartArchitectureTests: XCTestCase {
     func testMissingSamplesDoNotBecomeAContinuousTrend() throws {
         let source = try source(at: "Sources/SpacePilot/Views/Overview/OverviewView.swift")
         XCTAssertTrue(source.contains("changes.samples.count > 1"))
+        XCTAssertTrue(source.contains("sampleCaption(first)"))
+        XCTAssertTrue(source.contains("sampleCaption(last)"))
+        XCTAssertTrue(source.contains(".hour().minute()"))
         XCTAssertTrue(source.contains("if !changes.hasCoverageGap {\n                            LineMark"))
         XCTAssertTrue(source.contains("incomplete && bytes == 0"))
     }

@@ -109,7 +109,7 @@ final class StorageWorkbenchArchitectureTests: XCTestCase {
         XCTAssertTrue(source.contains(".frame(minWidth: 0)"))
         XCTAssertTrue(source.contains("ViewThatFits(in: .horizontal)"))
         XCTAssertTrue(source.contains(".width(min: 120, ideal: 180)"))
-        XCTAssertTrue(source.contains(".width(min: 80, ideal: 95)"))
+        XCTAssertTrue(source.contains(".width(min: 80, ideal: 95, max: 116)"))
         XCTAssertFalse(source.contains("minWidth: 620"))
         XCTAssertFalse(source.contains(".frame(width: 260)"))
     }

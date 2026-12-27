@@ -38,6 +38,14 @@ struct OverviewDashboardState: Equatable, Sendable {
         return latest.values.sorted { $0.observedAt < $1.observedAt }
     }
 
+    // The delta is measured from the first observation, not the end of day one.
+    private static func trendSamples(_ samples: [DiskSpaceObservation]) -> [DiskSpaceObservation] {
+        guard let first = samples.first else { return [] }
+        var daily = dailySamples(samples, cutoff: first.observedAt)
+        if daily.first?.id != first.id { daily.insert(first, at: 0) }
+        return daily
+    }
+
     let capacityStatus: CapacityStatus
     let recentCleanup: RecentCleanup?
     let recentStorageChanges: RecentStorageChanges?
@@ -81,7 +89,7 @@ struct OverviewDashboardState: Equatable, Sendable {
         _ changeHistory: StorageChangeHistory, snapshot: ScanSnapshot? = nil,
         projects: [ApprovedProjectRoot] = [], ignored: Set<SpaceGrowth.Source> = [], now: Date = .now
     ) -> RecentStorageChanges? {
-        if changeHistory.baselineEstablishedAt != nil || !changeHistory.entries.isEmpty {
+        if changeHistory.baselineEstablishedAt != nil || !changeHistory.entries.isEmpty || !changeHistory.observations.isEmpty {
             let allChanges = StorageChangeProjection(
                 history: changeHistory,
                 timeRange: .week,
@@ -90,13 +98,13 @@ struct OverviewDashboardState: Equatable, Sendable {
             )
             let cutoff = StorageChangeTimeRange.week.cutoff(relativeTo: now)
             let safeToCleanBytes = changeHistory.entries.lazy
-                .filter { $0.observedAt >= cutoff && $0.isSafeToClean }
+                .filter { $0.observedAt >= cutoff && $0.observedAt <= now && $0.isSafeToClean }
                 .reduce(Int64(0)) { $0 + $1.afterBytes }
             let growth = SpaceGrowth(history: changeHistory, range: .week, projects: projects,
                                      applications: snapshot?.applications ?? [], items: snapshot?.items ?? [], now: now)
             return RecentStorageChanges(
                 increases: Array(growth.groups.lazy.filter { !ignored.contains($0.id) }.prefix(3)),
-                samples: Self.dailySamples(changeHistory.observations, cutoff: cutoff),
+                samples: Self.trendSamples(allChanges.capacitySamples),
                 addedBytes: allChanges.addedBytes,
                 grownBytes: allChanges.grownBytes,
                 releasedBytes: allChanges.releasedBytes,

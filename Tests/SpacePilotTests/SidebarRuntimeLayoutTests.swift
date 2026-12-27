@@ -389,7 +389,7 @@ final class SidebarRuntimeLayoutTests: XCTestCase {
         ))
         let window = NSWindow(contentViewController: host)
         defer { window.orderOut(nil) }
-        for (width, columns) in [(578, 2), (887, 4), (1108, 5), (887, 4), (578, 2)] {
+        for (width, columns) in [(578, 2), (887, 4), (1062, 5), (1108, 5), (1242, 5), (1062, 5), (887, 4), (578, 2)] {
             window.setContentSize(NSSize(width: width, height: 700))
             window.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(100))
@@ -397,6 +397,10 @@ final class SidebarRuntimeLayoutTests: XCTestCase {
             let tables = allSubviews(in: host.view).compactMap { $0 as? NSTableView }
             let table = try XCTUnwrap(tables.first { $0.numberOfColumns == columns && $0.numberOfRows == 1 },
                                       "Expected \(columns) columns at \(width) pt")
+            if width == 1242 {
+                let pathWidth = table.rect(ofColumn: 1).width
+                XCTAssertGreaterThan(pathWidth, table.rect(ofColumn: 3).width * 2)
+            }
             let last = table.rect(ofColumn: columns - 1)
             XCTAssertLessThanOrEqual(last.maxX, table.visibleRect.maxX + 2, "Size column clipped at \(width) pt")
         }

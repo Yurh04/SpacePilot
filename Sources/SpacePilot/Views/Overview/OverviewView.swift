@@ -72,7 +72,7 @@ struct OverviewView: View {
         )
         return GeometryReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
                     capacity(snapshot, state: state)
                     cleanupAction(snapshot.safeCleanup)
                     let columns = proxy.size.width >= 820
@@ -80,17 +80,17 @@ struct OverviewView: View {
                         : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
                     columns {
                         ranking(snapshot)
-                        VStack(alignment: .leading, spacing: 16) {
-                            recentChangesSummary(weeklySummary)
-                            if let recentCleanup = state.recentCleanup {
-                                recentCleanupSummary(recentCleanup)
-                            }
+                        recentChangesSummary(weeklySummary)
+                    }
+                    if let recentCleanup = state.recentCleanup {
+                        ViewThatFits(in: .horizontal) {
+                            cleanupStrip(recentCleanup)
+                            recentCleanupSummary(recentCleanup)
                         }
-                        .frame(maxWidth: .infinity)
                     }
                 }
                 .padding(.horizontal, 22)
-                .padding(.vertical, 16)
+                .padding(.vertical, 12)
                 .frame(maxWidth: 1240)
                 .frame(maxWidth: .infinity)
             }
@@ -100,7 +100,7 @@ struct OverviewView: View {
     private func capacity(_ snapshot: AppSnapshotProjection, state: OverviewDashboardState) -> some View {
         let projection = snapshot.overview
         let status = state.capacityStatus
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label(L10n.text(.storageInternalDisk), systemImage: "internaldrive.fill")
                     .font(.headline)
@@ -316,7 +316,7 @@ struct OverviewView: View {
     }
 
     private func sampleCaption(_ sample: DiskSpaceObservation) -> some View {
-        let date = sample.observedAt.formatted(.dateTime.month().day())
+        let date = sample.observedAt.formatted(.dateTime.month(.twoDigits).day(.twoDigits).hour().minute())
         return Text("\(date) · \(ByteCount.string(sample.availableCapacity))")
             .monospacedDigit()
             .help(sample.observedAt.formatted(date: .abbreviated, time: .shortened))
@@ -328,6 +328,28 @@ struct OverviewView: View {
             Text(incomplete && bytes == 0 ? "—" : ByteCount.string(bytes)).monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func cleanupStrip(_ cleanup: OverviewDashboardState.RecentCleanup) -> some View {
+        HStack(spacing: 16) {
+            Label(L10n.text(.overviewRecentCleanup), systemImage: "clock.badge.checkmark").font(.headline)
+            Text(cleanup.completedAt.formatted(date: .abbreviated, time: .shortened))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            CleanupStatusLabel(summary: cleanup.summary)
+            Text(L10n.movedCount(cleanup.movedItemCount))
+            if let bytes = cleanup.verifiedFreedBytes {
+                Text(L10n.verifiedSpace(ByteCount.string(bytes)))
+            }
+            if let latestCleanup {
+                Text("\(L10n.text(.netChange))  \(latestCleanup.capacityChangeLabel)")
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Button(L10n.text(.overviewViewHistory), action: openHistory).buttonStyle(.link)
+        }
+        .monospacedDigit()
+        .panel()
     }
 
     private func recentCleanupSummary(_ cleanup: OverviewDashboardState.RecentCleanup) -> some View {

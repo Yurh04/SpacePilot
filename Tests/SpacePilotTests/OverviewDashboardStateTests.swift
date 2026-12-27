@@ -174,6 +174,26 @@ final class OverviewDashboardStateTests: XCTestCase {
         XCTAssertFalse(label.uppercased().contains("E"), label)
     }
 
+    func testWeeklyTrendPreservesDeltaEndpointsEvenOnOneDay() throws {
+        let start = Calendar.current.startOfDay(for: .now)
+        func sample(_ hours: Int, _ bytes: Int64) -> DiskSpaceObservation {
+            DiskSpaceObservation(observedAt: start.addingTimeInterval(Double(hours) * 3600),
+                                 totalCapacity: 1000, availableCapacity: bytes)
+        }
+        let history = StorageChangeHistory(observations: [
+            sample(3, 200), sample(1, 300), sample(2, 400), sample(-200, 50), sample(12, 500)
+        ])
+        let today = try XCTUnwrap(OverviewDashboardState.weeklySummary(history, now: start.addingTimeInterval(4 * 3600)))
+        XCTAssertEqual(today.samples.map(\.availableCapacity), [300, 200])
+        XCTAssertEqual(today.availableCapacityDelta, -100)
+        let tomorrow = try XCTUnwrap(OverviewDashboardState.weeklySummary(
+            StorageChangeHistory(observations: history.observations + [sample(28, 700)]),
+            now: start.addingTimeInterval(30 * 3600)
+        ))
+        XCTAssertEqual(tomorrow.samples.map(\.availableCapacity), [300, 500, 700])
+        XCTAssertEqual(tomorrow.availableCapacityDelta, 400)
+    }
+
     func testTrendUsesLastSampleOfEachDayInsideWindow() {
         let start = Calendar.current.startOfDay(for: .now)
         let samples = [60, 30, -1, 90_000].map { seconds in

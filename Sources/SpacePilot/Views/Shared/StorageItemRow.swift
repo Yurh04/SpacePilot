@@ -4,6 +4,7 @@ import SwiftUI
 struct StorageItemRow: View {
     let item: ScannedItem
     let owner: ApplicationRecord?
+    let showsPath: Bool
     @State private var showsEvidence = false
 
     private var title: String { owner?.name ?? item.url.lastPathComponent }
@@ -21,7 +22,14 @@ struct StorageItemRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            Spacer()
+            .frame(width: showsPath ? 246 : nil, alignment: .leading)
+            if showsPath {
+                StoragePathLabel(path: item.url.path(percentEncoded: false))
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Spacer()
+            }
             Text(L10n.name(for: item.category)).font(.caption).foregroundStyle(.secondary)
             Button(L10n.text(.usageBreakdown), systemImage: "info.circle") { showsEvidence = true }
                 .labelStyle(.iconOnly)
@@ -44,5 +52,18 @@ struct StorageItemRow: View {
         .interactiveHover(cornerRadius: 6)
         .contextMenu { Button(L10n.text(.revealFinder)) { FinderReveal.reveal(item.url) } }
         .accessibilityElement(children: .contain)
+    }
+}
+
+struct StoragePathLabel: View {
+    let path: String
+
+    var body: some View {
+        Text(verbatim: (path as NSString).abbreviatingWithTildeInPath)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .help(path)
+            .accessibilityLabel(path)
     }
 }

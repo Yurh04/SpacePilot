@@ -123,30 +123,10 @@ struct AIManagementOverviewView: View {
                 }
                 if !rankedAgents.isEmpty {
                     AIWorkspaceCard(title: L10n.text(.agentStorage), systemImage: "square.grid.2x2") {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 8)], spacing: 8) {
-                            ForEach(rankedAgents) { agent in
-                                Button { onSelectAgent(agent.id) } label: {
-                                    HStack(spacing: 8) {
-                                        AgentIcon(descriptor: agent.icon, size: 28)
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(agent.displayName)
-                                                .fontWeight(.medium).lineLimit(1).truncationMode(.tail)
-                                            Text(ByteCount.string(measuredBytes[agent.id, default: 0]))
-                                                .font(.caption).foregroundStyle(.secondary)
-                                        }
-                                        Spacer(minLength: 0)
-                                        Image(systemName: "chevron.right")
-                                            .font(.caption).foregroundStyle(.tertiary)
-                                    }
-                                    .padding(8)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10))
-                                    .contentShape(RoundedRectangle(cornerRadius: 10))
-                                }
-                                .buttonStyle(.plain)
-                                .interactiveHover(cornerRadius: 10)
-                                .help(agent.displayName)
-                            }
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) { agentCards }
+                                .frame(minWidth: CGFloat(rankedAgents.count) * 170)
+                            VStack(spacing: 8) { agentCards }
                         }
                     }
                 }
@@ -187,6 +167,33 @@ struct AIManagementOverviewView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(.background.secondary)
+    }
+
+    @ViewBuilder
+    private var agentCards: some View {
+        ForEach(rankedAgents) { agent in
+            Button { onSelectAgent(agent.id) } label: {
+                HStack(spacing: 8) {
+                    AgentIcon(descriptor: agent.icon, size: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(agent.displayName)
+                            .fontWeight(.medium).lineLimit(1).truncationMode(.tail)
+                        Text(ByteCount.string(measuredBytes[agent.id, default: 0]))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption).foregroundStyle(.tertiary)
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+            .interactiveHover(cornerRadius: 10)
+            .help(agent.displayName)
+        }
     }
 
     @ViewBuilder

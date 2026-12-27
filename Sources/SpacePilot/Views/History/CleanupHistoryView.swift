@@ -46,7 +46,7 @@ struct CleanupHistoryView: View {
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                         .accessibilityLabel(
-                                            "\(L10n.cleanupSourcePath()): \(parentPath)"
+                                            "\(L10n.location()): \(parentPath)"
                                         )
                                     Text(verbatim: L10n.cleanupOutcomeMessage(outcome))
                                         .font(.caption)
@@ -78,6 +78,7 @@ struct CleanupHistoryView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         .frame(minWidth: 145, alignment: .leading)
+                        Spacer(minLength: 0)
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: L10n.movedCount(transaction.outcomes.filter { $0.status == .movedToTrash }.count))
                             if transaction.skippedCount + transaction.failedCount > 0 {

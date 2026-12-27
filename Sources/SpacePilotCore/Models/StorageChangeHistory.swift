@@ -205,6 +205,7 @@ public struct StorageChangeProjection: Sendable {
     public let grownBytes: Int64
     public let releasedBytes: Int64
     public let trackedNetBytes: Int64
+    package let capacitySamples: [DiskSpaceObservation]
     public let availableCapacityDelta: Int64?
     public let hasCoverageGap: Bool
     public let hasIncompleteRecords: Bool
@@ -241,6 +242,7 @@ public struct StorageChangeProjection: Sendable {
         trackedNetBytes = addedBytes + grownBytes - releasedBytes
 
         let coverage = ChangeCoverage(history, cutoff: cutoff, now: now)
+        capacitySamples = coverage.samples
         availableCapacityDelta = coverage.delta
         hasCoverageGap = coverage.hasGap
         hasIncompleteRecords = coverage.incomplete
