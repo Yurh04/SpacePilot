@@ -611,6 +611,23 @@
 
 "ui.wxBreakdown" = "Data breakdown";
 
+"ui.dataLogs" = "Logs";
+"ui.dataExtensions" = "Extensions";
+"ui.dataSites" = "Site data";
+"ui.dataProfile" = "Profile data";
+"ui.dataLargest" = "Largest";
+"ui.dataChanged" = "Changes";
+"ui.dataDirect" = "Top 30 by direct file usage, excluding subfolders.";
+"ui.dataDelta" = "Compared with the previous measurement, by absolute change.";
+"ui.dataNoChange" = "No changes since the previous measurement.";
+"ui.dataBaseline" = "Measure again to compare changes.";
+"ui.dataReview" = "Review in the app first. Clearing caches may require downloads or remove offline data.";
+"ui.dataProtect" = "Keep these files. They may contain accounts, messages or local work.";
+"ui.dataScope" = "Main data directory only · Disk usage";
+"ui.dataStart" = "Analyze directory";
+"ui.dataMissing" = "Verified data directory unavailable";
+"ui.dataNote" = "Read-only estimates by folder. Select a category to inspect folders.";
+"ui.dataRoot" = "Main directory";
 "ui.wxTitle" = "WeChat data";
 
 "ui.wxScope" = "Main container only · Disk usage";

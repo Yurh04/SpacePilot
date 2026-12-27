@@ -74,13 +74,13 @@ final class AppModel {
     @ObservationIgnored var manualAnalysisTimeout: Duration = .seconds(60)
     @ObservationIgnored var automaticAnalysisTimeout: Duration = .seconds(5)
     @ObservationIgnored var analyzeDetails: @Sendable (SpacePilotRuntime, ApplicationRecord, ScanSnapshot, ContainerReadPolicy) async throws -> ApplicationDetailAnalysis = {
-        [index = WeChatDirectoryIndex()] runtime, application, snapshot, policy in
+        [index = AppDirectoryIndex(cacheDirectory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appending(path: "com.yurunhao.SpacePilot/DirectoryStats"))] runtime, application, snapshot, policy in
         try await ApplicationDetailAnalyzer(directoryStats: runtime.store, cache: runtime.store).analyze(
             application: application, homeDirectory: runtime.homeDirectory,
-            indexedItems: snapshot.items, indexedAIApplications: snapshot.aiApplications, containerPolicy: policy, weChatIndex: index
+            indexedItems: snapshot.items, indexedAIApplications: snapshot.aiApplications, containerPolicy: policy, appDataIndex: index
         )
     }
-    private(set) var weChatReports: [UUID: WeChatBreakdown] = [:]
+    private(set) var appDataReports: [URL: AppDataBreakdown] = [:]
     var applicationAnalysisDates: [UUID: Date] = [:]
     /// Read-only projection of discovered AI tools/assets for the future
     /// management UI. Never mutated by discovery directly; only replaced whole.
@@ -636,8 +636,8 @@ final class AppModel {
                 try await runtime.store.save(snapshot: updated)
                 guard !Task.isCancelled, analysisGeneration == generation,
                       latestSnapshot?.id == snapshotID else { throw CancellationError() }
-                if application.bundleIdentifier == WeChatBreakdown.bundleID, policy.isManual {
-                    weChatReports[application.id] = analysis.weChatBreakdown
+                if AppDataProfile(bundleID: application.bundleIdentifier) != nil, policy.isManual {
+                    appDataReports[application.url.standardizedFileURL] = analysis.appDataBreakdown
                 }
                 analyzedApplicationIDs.insert(application.id)
                 applicationAnalysisDates[application.id] = .now

@@ -22,7 +22,13 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
     let homeDirectory: URL
     let stats: (any DirectoryStatProviding)?
     let policy: ContainerReadPolicy
-    var weChat: WeChatRead? = nil
+    var dataRead: AppDataRead? = nil
+
+    private func isProfileRoot(_ url: URL) -> Bool {
+        guard let dataRead else { return false }
+        return url.standardizedFileURL.path == homeDirectory
+            .appending(path: dataRead.profile.relativeRoot).standardizedFileURL.path
+    }
 
     private func isContainer(_ url: URL) -> Bool {
         let library = homeDirectory.appending(path: "Library", directoryHint: .isDirectory)
@@ -34,14 +40,14 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
     }
 
     func cachedDirectoryStat(at url: URL) async throws -> DirectoryStat? {
-        if policy.isManual, isContainer(url) { return nil }
+        if policy.isManual, isContainer(url) || isProfileRoot(url) { return nil }
         guard let stat = try await stats?.cachedDirectoryStat(at: url), !stat.isDirty else { return nil }
         return stat
     }
 
     func sizes(of url: URL) async throws -> ApplicationArtifactSize {
         try Task.checkCancellation()
-        guard isContainer(url) else {
+        guard isContainer(url) || isProfileRoot(url) else {
             return try await FileSystemApplicationArtifactSizeResolver().sizes(of: url)
         }
         guard policy != .cachedOnly else { throw ContainerReadIssue.needsRefresh }
@@ -50,9 +56,11 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
             guard values.isSymbolicLink == false else { throw ContainerReadIssue.inaccessible }
             if values.isRegularFile == true { return try Self.fileSize(values) }
             guard values.isDirectory == true else { throw ContainerReadIssue.inaccessible }
-            if let weChat, url.standardizedFileURL.path == homeDirectory
-                .appending(path: "Library/Containers/" + WeChatBreakdown.bundleID).standardizedFileURL.path {
-                return try await weChat.measure(url, rebuild: policy == .rebuild)
+            if let dataRead, isProfileRoot(url) {
+                guard url.resolvingSymlinksInPath().path == url.standardizedFileURL.path else {
+                    throw ContainerReadIssue.inaccessible
+                }
+                return try await dataRead.measure(url, rebuild: policy == .rebuild)
             }
             return try await Self.measure(url).size
         } catch is CancellationError {
@@ -64,9 +72,10 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
         }
     }
 
-    /// Only an explicit WeChat measurement supplies a directory index.
+    /// Only an explicit profile measurement supplies a directory index.
     /// Merge reused and new shallow listings through the same accounting path.
-    static func measure(_ root: URL, previous: [String: ContainerDirectory]? = nil) async throws -> ContainerMeasurement {
+    static func measure(_ root: URL, previous: [String: ContainerDirectory]? = nil,
+                        profile: AppDataProfile = .weChat, comparison: [String: Int64]? = nil) async throws -> ContainerMeasurement {
         try await withThrowingTaskGroup(of: [ContainerDirectory].self) { group in
             let limit = 4
             let rootPath = root.standardizedFileURL.path
@@ -75,8 +84,9 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
             var logical: Int64 = 0
             var allocated: Int64 = 0
             var directories = [String: ContainerDirectory]()
-            var totals = [WeChatCategory: Int64]()
-            var links = [String: (WeChatCategory, ApplicationArtifactSize)]()
+            var totals = [AppDataCategory: Int64]()
+            var links = [String: (AppDataCategory, ApplicationArtifactSize, String)]()
+            var usage = [String: Int64]()
             var reused = 0
             var enumerated = 0
 
@@ -84,16 +94,17 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
                 logical += entry.logical
                 allocated += entry.allocated
                 pending += entry.children
-                var category = WeChatCategory.other
+                var category = AppDataCategory.other
                 if previous != nil {
                     directories[entry.path] = entry
-                    category = .classify(String(entry.path.dropFirst(rootPath.count)))
+                    usage[entry.path] = entry.allocated
+                    category = profile.classify(String(entry.path.dropFirst(rootPath.count)))
                     totals[category, default: 0] += entry.allocated
                 }
                 for (id, size) in entry.links {
                     // Stable attribution independent of worker completion order.
-                    if let existing = links[id], existing.0.rawValue <= category.rawValue { continue }
-                    links[id] = (category, size)
+                    if let existing = links[id], (existing.0.rawValue, existing.2) <= (category.rawValue, entry.path) { continue }
+                    links[id] = (category, size, entry.path)
                 }
             }
 
@@ -120,18 +131,36 @@ struct ApplicationContainerSizes: DirectoryStatProviding, ApplicationArtifactSiz
                 for entry in result { merge(entry) }
             }
             try Task.checkCancellation()
-            for (category, size) in links.values {
+            for (category, size, path) in links.values {
+                if previous != nil { usage[path, default: 0] += size.allocated }
                 logical += size.logical
                 allocated += size.allocated
                 totals[category, default: 0] += size.allocated
             }
+            var folders = [AppDataCategory: [AppDataFolder]]()
+            var changes = [AppDataCategory: [AppDataFolder]]()
+            for path in Set(usage.keys).union(comparison?.keys.map { $0 } ?? []) {
+                let relative = String(path.dropFirst(rootPath.count + 1))
+                let category = profile.classify(relative)
+                let bytes = usage[path, default: 0]
+                let change = comparison.map { bytes - $0[path, default: 0] }
+                let row = AppDataFolder(id: relative, allocated: bytes, change: change)
+                if bytes > 0 { folders[category, default: []].append(row) }
+                if let change, change != 0 { changes[category, default: []].append(row) }
+            }
+            for key in folders.keys {
+                folders[key] = Array(folders[key]!.sorted { ($0.allocated, $0.id) > ($1.allocated, $1.id) }.prefix(30))
+            }
+            for key in changes.keys {
+                changes[key] = Array(changes[key]!.sorted { abs($0.change ?? 0) > abs($1.change ?? 0) }.prefix(30))
+            }
             return ContainerMeasurement(
                 size: ApplicationArtifactSize(logical: logical, allocated: allocated),
-                breakdown: previous == nil ? nil : WeChatBreakdown(
-                    allocated: totals, readDirectories: enumerated,
+                breakdown: previous == nil ? nil : AppDataBreakdown(
+                    hasComparison: comparison != nil, root: root, folders: folders, changes: changes, allocated: totals, readDirectories: enumerated,
                     reusedDirectories: reused, measuredAt: .now
                 ),
-                directories: directories
+                usage: usage, directories: directories
             )
         }
     }

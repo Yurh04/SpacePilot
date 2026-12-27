@@ -3,8 +3,8 @@ import XCTest
 @testable import SpacePilotCore
 
 final class ApplicationDetailAnalyzerTests: XCTestCase {
-    func testWeChatBreakdownMatchesOnlyMainContainerAndPreservesSensitiveRisk() async throws {
-        let bundle = WeChatBreakdown.bundleID
+    func testAppDataBreakdownMatchesOnlyMainContainerAndPreservesSensitiveRisk() async throws {
+        let bundle = AppDataProfile.weChat.rawValue
         let root = "Library/Containers/" + bundle
         let home = try TemporaryTree(files: [
             root + "/Data/Documents/xwechat_files/account/msg/video/clip": 16384,
@@ -21,10 +21,10 @@ final class ApplicationDetailAnalyzerTests: XCTestCase {
             spotlightFinder: SpotlightApplicationCandidateFinder(query: FixedSpotlightCandidateQuery(urls: [])),
             volatileFinder: ApplicationVolatileArtifactFinder(temporaryDirectory: home.url.appending(path: "Temporary/T"))
         )
-        let index = WeChatDirectoryIndex()
+        let index = AppDirectoryIndex()
         let result = try await analyzer.analyze(application: app, homeDirectory: home.url,
-                                                containerPolicy: .refresh, weChatIndex: index)
-        let report = try XCTUnwrap(result.weChatBreakdown)
+                                                containerPolicy: .refresh, appDataIndex: index)
+        let report = try XCTUnwrap(result.appDataBreakdown)
         let item = try XCTUnwrap(result.items.first { $0.url.path.hasSuffix(root) })
         XCTAssertEqual(report.total, item.allocatedSize)
         XCTAssertEqual(item.logicalSize, 24576)
@@ -545,6 +545,10 @@ final class ApplicationDetailAnalyzerTests: XCTestCase {
             )
         )
 
+        let manual = try await analyzer.analyze(application: application, homeDirectory: home.url,
+                                                containerPolicy: .refresh, appDataIndex: AppDirectoryIndex())
+        XCTAssertGreaterThan(manual.appDataBreakdown?.allocated[.profile] ?? 0, 0)
+        XCTAssertNil(manual.appDataBreakdown?.allocated[.cache])
         let result = try await analyzer.analyze(
             application: application,
             homeDirectory: home.url

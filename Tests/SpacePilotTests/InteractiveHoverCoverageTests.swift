@@ -7,7 +7,7 @@ final class InteractiveHoverCoverageTests: XCTestCase {
     func testEveryClickableViewFileIsInTheAuditInventory() throws {
         let audited: Set<String> = [
             "AppRootView.swift", "SidebarView.swift",
-            "Applications/ApplicationsView.swift", "Applications/WeChatBreakdownButton.swift",
+            "Applications/ApplicationsView.swift", "Applications/AppDataBreakdownButton.swift",
             "DeveloperAI/AIAgentDetailView.swift", "DeveloperAI/AIApplicationDetailView.swift",
             "DeveloperAI/AIManagementOverviewView.swift", "DeveloperAI/AIUpdateActionBar.swift",
             "DeveloperAI/AIUpdateConfirmSheet.swift", "DeveloperAI/CLIToolsView.swift",
@@ -41,9 +41,10 @@ final class InteractiveHoverCoverageTests: XCTestCase {
     }
 
     func testTopLevelNativeControlsAndContainersStayUndecorated() throws {
-        for path in ["AppRootView.swift", "SidebarView.swift", "Overview/OverviewView.swift", "Applications/WeChatBreakdownButton.swift"] {
+        for path in ["AppRootView.swift", "SidebarView.swift", "Overview/OverviewView.swift"] {
             assertNoHover(try source(path), path: path)
         }
+        XCTAssertEqual(occurrences(of: ".interactiveHover(", in: try source("Applications/AppDataBreakdownButton.swift")), 1)
         let overview = try source("Overview/OverviewView.swift")
         XCTAssertTrue(overview.contains("HStack(spacing: 0)"))
         XCTAssertEqual(occurrences(of: "recentChangeMetric(", in: overview), 4)

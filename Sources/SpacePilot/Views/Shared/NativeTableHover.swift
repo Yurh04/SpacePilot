@@ -181,12 +181,12 @@ final class NativeTableHoverDecorationView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 8, yRadius: 8)
-        NSColor.controlAccentColor.withAlphaComponent(0.08).setFill()
-        path.fill()
-        NSColor.controlAccentColor.withAlphaComponent(0.18).setStroke()
-        path.lineWidth = 1
-        path.stroke()
+        let rect = bounds.insetBy(dx: 3, dy: 1)
+        guard rect.width > 0, rect.height > 0 else { return }
+        let radius = min(6, rect.height / 3)
+        let alpha: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 0.12 : 0.055
+        NSColor.labelColor.withAlphaComponent(alpha).setFill()
+        NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
     }
 }
 

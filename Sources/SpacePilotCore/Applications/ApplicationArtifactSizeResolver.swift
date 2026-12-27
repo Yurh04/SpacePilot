@@ -1,6 +1,6 @@
 import Foundation
 
-struct ApplicationArtifactSize: Equatable, Sendable {
+struct ApplicationArtifactSize: Equatable, Sendable, Codable {
     let logical: Int64
     let allocated: Int64
 }

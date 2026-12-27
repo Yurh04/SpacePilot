@@ -57,14 +57,14 @@ struct ApplicationsView: View {
     let applicationAnalysisDates: [UUID: Date]
     let timedOutApplicationIDs: Set<UUID>
     let containerIssues: [UUID: ContainerReadIssue]
-    let weChatReports: [UUID: WeChatBreakdown]
+    let appDataReports: [URL: AppDataBreakdown]
     let pendingContainerReads: Set<UUID>
     let analyze: (ApplicationProjection) -> Void
     let retryAnalysis: (ApplicationProjection) -> Void
     let rebuildContainer: (ApplicationProjection) -> Void
     let uninstall: (ApplicationProjection) -> Void
     let reset: (ApplicationProjection) -> Void
-    @State private var selectedApplicationID: UUID?
+    @State private var selectedApplicationURL: URL?
     @State private var applicationSearchText = ""
     @State private var applicationSortOrder = ApplicationSortOrder.totalSpace
 
@@ -82,7 +82,15 @@ struct ApplicationsView: View {
             HSplitView {
                 ApplicationListPane(
                     applications: applications,
-                    selection: $selectedApplicationID,
+                    selection: Binding(
+                        get: { selected?.id },
+                        set: { id in
+                            // Native lists can clear selection while rebuilding their rows.
+                            if let next = applications.first(where: { $0.id == id }) {
+                                selectedApplicationURL = next.application.url.standardizedFileURL
+                            }
+                        }
+                    ),
                     searchText: $applicationSearchText,
                     sortOrder: $applicationSortOrder,
                     uninstall: uninstall,
@@ -98,7 +106,7 @@ struct ApplicationsView: View {
                         analysisCompletedAt: applicationAnalysisDates[application.id],
                         timedOut: timedOutApplicationIDs.contains(application.id),
                         containerIssue: containerIssues[application.id],
-                        breakdown: weChatReports[application.id],
+                        breakdown: appDataReports[application.application.url.standardizedFileURL],
                         refreshingContainers: pendingContainerReads.contains(application.id),
                         retryAnalysis: { retryAnalysis(application) },
                         rebuildContainer: { rebuildContainer(application) },
@@ -119,7 +127,7 @@ struct ApplicationsView: View {
             .navigationTitle(L10n.applications())
             .onChange(of: DetailSelection(id: selected?.id, count: selected?.associations.count,
                                           waitingForRefresh: waiting), initial: true) { _, _ in
-                if selectedApplicationID != selected?.id { selectedApplicationID = selected?.id }
+                if let selected { selectedApplicationURL = selected.application.url.standardizedFileURL }
                 if !waiting, let selected { analyze(selected) }
             }
         } else if hasSnapshot {
@@ -140,7 +148,8 @@ struct ApplicationsView: View {
     private func selectedApplication(
         in applications: [ApplicationProjection]
     ) -> ApplicationProjection? {
-        if let selectedApplicationID, let match = applications.first(where: { $0.id == selectedApplicationID }) {
+        if let selectedApplicationURL,
+           let match = applications.first(where: { $0.application.url.standardizedFileURL == selectedApplicationURL }) {
             return match
         }
         if let requestedApplication, let match = applications.first(where: { $0.id == requestedApplication }) {
@@ -296,7 +305,7 @@ private struct ApplicationDetail: View {
     let analysisCompletedAt: Date?
     let timedOut: Bool
     let containerIssue: ContainerReadIssue?
-    let breakdown: WeChatBreakdown?
+    let breakdown: AppDataBreakdown?
     let refreshingContainers: Bool
     let retryAnalysis: () -> Void
     let rebuildContainer: () -> Void
@@ -352,9 +361,9 @@ private struct ApplicationDetail: View {
                             .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    if application.bundleIdentifier == WeChatBreakdown.bundleID {
-                        WeChatBreakdownButton(
-                            report: breakdown, reading: isAnalyzing, pending: refreshingContainers,
+                    if let profile = AppDataProfile(bundleID: application.bundleIdentifier) {
+                        AppDataBreakdownButton(
+                            profile: profile, name: application.name, report: breakdown, reading: isAnalyzing, pending: refreshingContainers,
                             timedOut: timedOut, issue: containerIssue, refresh: retryAnalysis,
                             rebuild: rebuildContainer
                         )

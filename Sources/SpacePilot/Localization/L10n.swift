@@ -9,6 +9,23 @@ enum L10n {
         static let appUpdateSize = Self(key: "ui.appUpdateSize", english: "Update size")
         static let appContainerHelp = Self(key: "ui.appContainerHelp", english: "Read app containers again. macOS may ask for permission. Previous results are kept if access fails.")
         static let wxBreakdown = Self(key: "ui.wxBreakdown", english: "Data breakdown")
+        static let dataLogs = Self(key: "ui.dataLogs", english: "Logs")
+        static let dataExtensions = Self(key: "ui.dataExtensions", english: "Extensions")
+        static let dataSites = Self(key: "ui.dataSites", english: "Site data")
+        static let dataProfile = Self(key: "ui.dataProfile", english: "Profile data")
+        static let dataLargest = Self(key: "ui.dataLargest", english: "Largest")
+        static let dataChanged = Self(key: "ui.dataChanged", english: "Changes")
+        static let dataDirect = Self(key: "ui.dataDirect", english: "Top 30 by direct file usage, excluding subfolders.")
+        static let dataDelta = Self(key: "ui.dataDelta", english: "Compared with the previous measurement, by absolute change.")
+        static let dataNoChange = Self(key: "ui.dataNoChange", english: "No changes since the previous measurement.")
+        static let dataBaseline = Self(key: "ui.dataBaseline", english: "Measure again to compare changes.")
+        static let dataReview = Self(key: "ui.dataReview", english: "Review in the app first. Clearing caches may require downloads or remove offline data.")
+        static let dataProtect = Self(key: "ui.dataProtect", english: "Keep these files. They may contain accounts, messages or local work.")
+        static let dataScope = Self(key: "ui.dataScope", english: "Main data directory only · Disk usage")
+        static let dataStart = Self(key: "ui.dataStart", english: "Analyze directory")
+        static let dataMissing = Self(key: "ui.dataMissing", english: "Verified data directory unavailable")
+        static let dataNote = Self(key: "ui.dataNote", english: "Read-only estimates by folder. Select a category to inspect folders.")
+        static let dataRoot = Self(key: "ui.dataRoot", english: "Main directory")
         static let wxTitle = Self(key: "ui.wxTitle", english: "WeChat data")
         static let wxScope = Self(key: "ui.wxScope", english: "Main container only · Disk usage")
         static let wxNote = Self(key: "ui.wxNote", english: "Read-only estimates by directory. Attachments may include images or other media. No message contents are read.")
@@ -418,6 +435,23 @@ enum L10n {
         "ui.appUpdateSize",
         "ui.appContainerHelp",
         "ui.wxBreakdown",
+        "ui.dataLogs",
+        "ui.dataExtensions",
+        "ui.dataSites",
+        "ui.dataProfile",
+        "ui.dataLargest",
+        "ui.dataChanged",
+        "ui.dataDirect",
+        "ui.dataDelta",
+        "ui.dataNoChange",
+        "ui.dataBaseline",
+        "ui.dataReview",
+        "ui.dataProtect",
+        "ui.dataScope",
+        "ui.dataStart",
+        "ui.dataMissing",
+        "ui.dataNote",
+        "ui.dataRoot",
         "ui.wxTitle",
         "ui.wxScope",
         "ui.wxNote",

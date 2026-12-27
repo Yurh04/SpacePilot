@@ -4,15 +4,18 @@ import Foundation
 private final class FileSystemChangeCallbackBox {
     let root: URL
     let ignoredRoots: [URL]
+    let historyDone: (@Sendable () -> Void)?
     let handler: FileSystemChangeMonitor.Handler
 
     init(
         root: URL,
         ignoredRoots: [URL],
+        historyDone: (@Sendable () -> Void)?,
         handler: @escaping FileSystemChangeMonitor.Handler
     ) {
         self.root = root
         self.ignoredRoots = ignoredRoots
+        self.historyDone = historyDone
         self.handler = handler
     }
 }
@@ -37,10 +40,13 @@ private func spacePilotFileSystemEventCallback(
     changedPaths.reserveCapacity(
         min(count, FileSystemChangeMonitor.maximumChangedPathsPerBatch)
     )
+    var completedHistory = false
+    defer { if completedHistory { box.historyDone?() } }
     var requiresFullInvalidation = false
     var lastEventID: FSEventStreamEventId = 0
     for index in 0..<count {
         let flags = eventFlags[index]
+        if flags & FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone) != 0 { completedHistory = true }
         lastEventID = max(lastEventID, eventIDs[index])
         if FileSystemChangeMonitor.requiresFullInvalidation(flags) {
             requiresFullInvalidation = true
@@ -190,6 +196,7 @@ public final class FileSystemChangeMonitor: @unchecked Sendable {
     public func start(
         sinceEventID: Int64?,
         latency: TimeInterval = 0.8,
+        historyDone: (@Sendable () -> Void)? = nil,
         handler: @escaping Handler
     ) throws -> Int64 {
         lock.lock()
@@ -209,6 +216,7 @@ public final class FileSystemChangeMonitor: @unchecked Sendable {
             FileSystemChangeCallbackBox(
                 root: root,
                 ignoredRoots: ignoredRoots,
+                historyDone: historyDone,
                 handler: handler
             )
         ).toOpaque()

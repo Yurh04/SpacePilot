@@ -37,6 +37,108 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "数据分类" } }
       }
     },
+    "ui.dataLogs": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Logs" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "日志" } }
+      }
+    },
+    "ui.dataExtensions": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Extensions" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "扩展程序" } }
+      }
+    },
+    "ui.dataSites": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Site data" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "站点数据" } }
+      }
+    },
+    "ui.dataProfile": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Profile data" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "配置数据" } }
+      }
+    },
+    "ui.dataLargest": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Largest" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "占用排行" } }
+      }
+    },
+    "ui.dataChanged": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Changes" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "最近变化" } }
+      }
+    },
+    "ui.dataDirect": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Top 30 by direct file usage, excluding subfolders." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅统计目录直属文件，最多列出前 30 项。" } }
+      }
+    },
+    "ui.dataDelta": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Compared with the previous measurement, by absolute change." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "与上次统计相比，按变化量绝对值排列。" } }
+      }
+    },
+    "ui.dataNoChange": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No changes since the previous measurement." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "与上次统计相比暂无变化。" } }
+      }
+    },
+    "ui.dataBaseline": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Measure again to compare changes." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "再次更新后可比较变化。" } }
+      }
+    },
+    "ui.dataReview": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Review in the app first. Clearing caches may require downloads or remove offline data." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "建议先在应用内检查缓存，清除后可能需要重新下载或丢失离线数据。" } }
+      }
+    },
+    "ui.dataProtect": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep these files. They may contain accounts, messages or local work." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "建议保留，可能包含账号、聊天记录或本地工作资料。" } }
+      }
+    },
+    "ui.dataScope": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Main data directory only · Disk usage" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅统计主数据目录 · 磁盘占用" } }
+      }
+    },
+    "ui.dataStart": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Analyze directory" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "分析主目录" } }
+      }
+    },
+    "ui.dataMissing": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Verified data directory unavailable" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "未找到可验证的主数据目录" } }
+      }
+    },
+    "ui.dataNote": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Read-only estimates by folder. Select a category to inspect folders." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "按目录用途分类，仅供查看。点按分类可查看目录明细。" } }
+      }
+    },
+    "ui.dataRoot": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Main directory" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "主目录" } }
+      }
+    },
     "ui.wxTitle": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "WeChat data" } },

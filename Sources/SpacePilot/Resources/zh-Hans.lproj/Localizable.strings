@@ -611,6 +611,23 @@
 
 "ui.wxBreakdown" = "数据分类";
 
+"ui.dataLogs" = "日志";
+"ui.dataExtensions" = "扩展程序";
+"ui.dataSites" = "站点数据";
+"ui.dataProfile" = "配置数据";
+"ui.dataLargest" = "占用排行";
+"ui.dataChanged" = "最近变化";
+"ui.dataDirect" = "仅统计目录直属文件，最多列出前 30 项。";
+"ui.dataDelta" = "与上次统计相比，按变化量绝对值排列。";
+"ui.dataNoChange" = "与上次统计相比暂无变化。";
+"ui.dataBaseline" = "再次更新后可比较变化。";
+"ui.dataReview" = "建议先在应用内检查缓存，清除后可能需要重新下载或丢失离线数据。";
+"ui.dataProtect" = "建议保留，可能包含账号、聊天记录或本地工作资料。";
+"ui.dataScope" = "仅统计主数据目录 · 磁盘占用";
+"ui.dataStart" = "分析主目录";
+"ui.dataMissing" = "未找到可验证的主数据目录";
+"ui.dataNote" = "按目录用途分类，仅供查看。点按分类可查看目录明细。";
+"ui.dataRoot" = "主目录";
 "ui.wxTitle" = "微信数据";
 
 "ui.wxScope" = "仅统计微信主容器 · 磁盘占用";

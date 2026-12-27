@@ -29,6 +29,7 @@ extension View {
 private struct InteractiveHoverModifier: ViewModifier {
     @Environment(\.isEnabled) private var environmentEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var isHovering = false
 
     let isEnabled: Bool
@@ -47,18 +48,15 @@ private struct InteractiveHoverModifier: ViewModifier {
         content
             .overlay {
                 if state.isVisible {
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(Color.accentColor.opacity(0.08))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: cornerRadius)
-                                .stroke(Color.accentColor.opacity(0.18), lineWidth: 1)
-                        }
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(.primary.opacity(contrast == .increased ? 0.12 : 0.055))
+                        .padding(.horizontal, 1)
                         .transition(.opacity)
                         .allowsHitTesting(false)
                 }
             }
             .animation(
-                state.usesAnimatedTransition ? .easeOut(duration: 0.12) : nil,
+                state.usesAnimatedTransition ? .easeOut(duration: 0.10) : nil,
                 value: state.isVisible
             )
             .onHover { isHovering = $0 }
