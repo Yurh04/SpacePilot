@@ -245,6 +245,8 @@ private struct ApplicationListPane: View {
                 applications.indices.contains(row)
             }
             .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .background(.background)
             .overlay {
                 if applications.isEmpty {
                     if searchText.isEmpty {
@@ -274,10 +276,13 @@ private struct ApplicationListRow: View {
                 Text(application.name)
                     .fontWeight(.medium)
                     .lineLimit(1)
+                    .help(application.name)
                 Text(application.bundleIdentifier ?? application.url.path)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(application.bundleIdentifier ?? application.url.path)
             }
 
             Spacer(minLength: 8)
@@ -431,7 +436,7 @@ private struct ApplicationDetail: View {
                         isExpanded: expansionBinding(for: group.category)
                     ) {
                         ForEach(group.pairs) { pair in
-                            ApplicationAssociationRow(pair: pair)
+                            ApplicationAssociationRow(pair: pair, emphasized: selectedAssociationID == pair.id)
                                 .tag(pair.id)
                                 .contextMenu {
                                     Button(L10n.text(.revealFinder)) {
@@ -641,6 +646,7 @@ private struct ApplicationMetric: View {
 
 private struct ApplicationAssociationRow: View {
     let pair: ApplicationAssociationProjection
+    let emphasized: Bool
 
     private var ownership: AssociationOwnership { pair.association.ownership }
     private var risk: RiskLevel { max(pair.item.risk, pair.association.risk) }
@@ -675,7 +681,7 @@ private struct ApplicationAssociationRow: View {
                 .lineLimit(1)
                 .help(L10n.name(for: ownership) + " · " + L10n.association(
                     pair.association.evidence, confidence: pair.association.confidence))
-                .foregroundStyle(ownership == .shared ? .orange : .secondary)
+                .foregroundStyle(emphasized ? AnyShapeStyle(.primary) : AnyShapeStyle(ownership == .shared ? Color.orange : .secondary))
             }
 
             Spacer(minLength: 12)
@@ -686,10 +692,10 @@ private struct ApplicationAssociationRow: View {
                     .monospacedDigit()
                 Text(verbatim: L10n.name(for: risk))
                     .font(.caption)
-                    .foregroundStyle(risk.tint)
+                    .foregroundStyle(emphasized ? AnyShapeStyle(.primary) : AnyShapeStyle(risk.tint))
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
-                    .background(risk.tint.opacity(0.12), in: Capsule())
+                    .background(emphasized ? Color.white.opacity(0.19) : risk.tint.opacity(0.12), in: Capsule())
             }
         }
         .padding(.vertical, 3)

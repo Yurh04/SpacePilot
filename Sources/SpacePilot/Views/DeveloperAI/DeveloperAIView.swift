@@ -243,6 +243,8 @@ struct DeveloperAIView: View {
             }
         }
         .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .background(.background)
         .nativeTableHoverHighlight { row in
             hoverRows.indices.contains(row) && hoverRows[row]
         }

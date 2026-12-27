@@ -26,6 +26,10 @@ enum L10n {
         static let dataMissing = Self(key: "ui.dataMissing", english: "Verified data directory unavailable")
         static let dataNote = Self(key: "ui.dataNote", english: "Read-only estimates by folder. Select a category to inspect folders.")
         static let dataRoot = Self(key: "ui.dataRoot", english: "Main directory")
+        static let theme = Self(key: "ui.theme", english: "Color scheme")
+        static let themeSystem = Self(key: "ui.themeSystem", english: "System")
+        static let themeLight = Self(key: "ui.themeLight", english: "Light")
+        static let themeDark = Self(key: "ui.themeDark", english: "Dark")
         static let wxTitle = Self(key: "ui.wxTitle", english: "WeChat data")
         static let wxScope = Self(key: "ui.wxScope", english: "Main container only · Disk usage")
         static let wxNote = Self(key: "ui.wxNote", english: "Read-only estimates by directory. Attachments may include images or other media. No message contents are read.")
@@ -452,6 +456,10 @@ enum L10n {
         "ui.dataMissing",
         "ui.dataNote",
         "ui.dataRoot",
+        "ui.theme",
+        "ui.themeSystem",
+        "ui.themeLight",
+        "ui.themeDark",
         "ui.wxTitle",
         "ui.wxScope",
         "ui.wxNote",

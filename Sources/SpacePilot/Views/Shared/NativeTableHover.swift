@@ -27,7 +27,10 @@ struct NativeTableHoverAdapter: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject {
         var isRowInteractive: (Int) -> Bool {
-            didSet { clearHover() }
+            didSet {
+                // SwiftUI rebinds the closure on unrelated updates, even with a stationary pointer.
+                if let row = hoveredRow, !isRowInteractive(row) { clearHover() }
+            }
         }
 
         private weak var tableView: NSTableView?
@@ -80,6 +83,15 @@ struct NativeTableHoverAdapter: NSViewRepresentable {
             observe(NSView.boundsDidChangeNotification, object: table)
             observe(NSTableView.selectionDidChangeNotification, object: table)
             observe(NSTableView.selectionIsChangingNotification, object: table)
+            if let window = table.window {
+                observe(NSWindow.didResignKeyNotification, object: window)
+            }
+            if let scroll = table.enclosingScrollView {
+                NotificationCenter.default.addObserver(
+                    self, selector: #selector(scrollEnded(_:)),
+                    name: NSScrollView.didEndLiveScrollNotification, object: scroll
+                )
+            }
             if let clip = table.enclosingScrollView?.contentView {
                 clipView = clip
                 clipPostedBoundsChanges = clip.postsBoundsChangedNotifications
@@ -105,9 +117,25 @@ struct NativeTableHoverAdapter: NSViewRepresentable {
 
         @objc func mouseEntered(_ event: NSEvent) { mouseMoved(event) }
 
+        @objc private func scrollEnded(_ notification: Notification) {
+            guard let table = tableView, let window = table.window, window.isKeyWindow,
+                  let content = window.contentView else { return }
+            let point = window.mouseLocationOutsideOfEventStream
+            guard let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point),
+                  hit === table || hit.isDescendant(of: table) else {
+                clearHover()
+                return
+            }
+            highlight(at: point)
+        }
+
         @objc func mouseMoved(_ event: NSEvent) {
+            highlight(at: event.locationInWindow)
+        }
+
+        private func highlight(at location: NSPoint) {
             guard let table = tableView else { return }
-            let point = table.convert(event.locationInWindow, from: nil)
+            let point = table.convert(location, from: nil)
             let row = table.row(at: point)
             guard table.isEnabled, table.visibleRect.contains(point), row >= 0, row < table.numberOfRows,
                   !table.selectedRowIndexes.contains(row),
@@ -133,7 +161,9 @@ struct NativeTableHoverAdapter: NSViewRepresentable {
             let feedback = NativeTableHoverDecorationView(frame: rowView.bounds)
             feedback.onDetach = { [weak self] in self?.clearHover() }
             decoration = feedback
-            rowView.addSubview(feedback, positioned: .below, relativeTo: rowView.subviews.first)
+            // Hosting cells may paint an opaque background above a sibling below them.
+            feedback.clipsToBounds = true
+            rowView.addSubview(feedback, positioned: .above, relativeTo: nil)
             rowView.needsDisplay = true
         }
 
@@ -141,7 +171,7 @@ struct NativeTableHoverAdapter: NSViewRepresentable {
 
         @objc private func tableDidChange(_ notification: Notification) { clearHover() }
 
-        private func observe(_ name: Notification.Name, object: NSView) {
+        private func observe(_ name: Notification.Name, object: NSObject) {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(tableDidChange(_:)), name: name, object: object
             )
@@ -180,11 +210,19 @@ final class NativeTableHoverDecorationView: NSView {
         super.viewWillMove(toWindow: newWindow)
     }
 
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         let rect = bounds.insetBy(dx: 3, dy: 1)
         guard rect.width > 0, rect.height > 0 else { return }
         let radius = min(6, rect.height / 3)
-        let alpha: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 0.12 : 0.055
+        let alpha = HoverPalette.opacity(
+            dark: effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua,
+            increasedContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        )
         NSColor.labelColor.withAlphaComponent(alpha).setFill()
         NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
     }

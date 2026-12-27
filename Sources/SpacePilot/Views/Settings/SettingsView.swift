@@ -2,6 +2,7 @@ import SpacePilotCore
 import SwiftUI
 
 struct SettingsView: View {
+    @AppStorage(AppAppearance.key) private var appearance = AppAppearance.system
     @Bindable var model: AppModel
     @AppStorage(AppPresentationMode.defaultsKey) private var presentationModeRawValue =
         AppPresentationMode.window.rawValue
@@ -9,6 +10,13 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section(L10n.text(.settingsAppearance)) {
+                Picker(L10n.text(.theme), selection: $appearance) {
+                    Text(L10n.text(.themeSystem)).tag(AppAppearance.system)
+                    Text(L10n.text(.themeLight)).tag(AppAppearance.light)
+                    Text(L10n.text(.themeDark)).tag(AppAppearance.dark)
+                }
+                .pickerStyle(.segmented)
+
                 Picker(
                     L10n.text(.settingsPresentationMode),
                     selection: presentationModeBinding

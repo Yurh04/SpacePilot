@@ -250,6 +250,52 @@ final class NativeTableHoverTests: XCTestCase {
         XCTAssertEqual(fixture.table.doubleAction, originalDoubleAction)
     }
 
+    func testHoverRenderingInBothAppearancesIsInsetAndLimitedToOneRow() throws {
+        let fixture = HoverTableFixture()
+        defer { fixture.close() }
+        let coordinator = NativeTableHoverAdapter.Coordinator(isRowInteractive: { _ in true })
+        defer { coordinator.uninstall() }
+        coordinator.attach(to: fixture.table)
+        fixture.table.selectRowIndexes(IndexSet(integer: 2), byExtendingSelection: false)
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            fixture.window.appearance = try XCTUnwrap(NSAppearance(named: name))
+            coordinator.mouseMoved(fixture.event(row: 1))
+            let overlay = try XCTUnwrap(fixture.decoration(row: 1))
+            let row = try fixture.rowView(1)
+            XCTAssertEqual(overlay.frame, row.bounds)
+            XCTAssertNil(fixture.decoration(row: 0))
+            XCTAssertNil(fixture.decoration(row: 2))
+            XCTAssertTrue(fixture.table.isRowSelected(2))
+            let bitmap = try XCTUnwrap(overlay.bitmapImageRepForCachingDisplay(in: overlay.bounds))
+            overlay.cacheDisplay(in: overlay.bounds, to: bitmap)
+            let center = try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2))
+            let edge = try XCTUnwrap(bitmap.colorAt(x: 0, y: 0))
+            XCTAssertEqual(edge.alphaComponent, 0, accuracy: 0.005)
+            XCTAssertGreaterThan(center.alphaComponent, 0.03)
+            XCTAssertLessThan(center.alphaComponent, 0.20)
+            let color = try XCTUnwrap(center.usingColorSpace(.sRGB))
+            XCTAssertEqual(color.redComponent, color.blueComponent, accuracy: 0.06)
+            XCTAssertEqual(color.redComponent > 0.5, name == .darkAqua)
+            coordinator.mouseMoved(fixture.event(row: 2))
+            XCTAssertNil(fixture.decoration(row: 1))
+            XCTAssertNil(fixture.decoration(row: 2))
+        }
+    }
+
+    func testStationaryPointerSurvivesRefreshButNotLossOfFocus() throws {
+        let fixture = HoverTableFixture()
+        defer { fixture.close() }
+        let coordinator = NativeTableHoverAdapter.Coordinator(isRowInteractive: { _ in true })
+        defer { coordinator.uninstall() }
+        coordinator.attach(to: fixture.table)
+        coordinator.mouseMoved(fixture.event(row: 1))
+        let initial = try XCTUnwrap(fixture.decoration(row: 1))
+        coordinator.isRowInteractive = { $0 == 1 }
+        XCTAssertTrue(initial === fixture.decoration(row: 1))
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: fixture.window)
+        XCTAssertNil(fixture.decoration(row: 1))
+    }
+
     func testUpdatedPredicateAndRowBoundsChangesClearDecoration() throws {
         let fixture = HoverTableFixture()
         defer { fixture.close() }

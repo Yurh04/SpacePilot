@@ -139,6 +139,30 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "主目录" } }
       }
     },
+    "ui.theme": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Color scheme" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "配色" } }
+      }
+    },
+    "ui.themeSystem": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "System" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "跟随系统" } }
+      }
+    },
+    "ui.themeLight": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Light" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "浅色" } }
+      }
+    },
+    "ui.themeDark": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Dark" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "深色" } }
+      }
+    },
     "ui.wxTitle": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "WeChat data" } },

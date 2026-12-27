@@ -628,6 +628,10 @@
 "ui.dataMissing" = "未找到可验证的主数据目录";
 "ui.dataNote" = "按目录用途分类，仅供查看。点按分类可查看目录明细。";
 "ui.dataRoot" = "主目录";
+"ui.theme" = "配色";
+"ui.themeSystem" = "跟随系统";
+"ui.themeLight" = "浅色";
+"ui.themeDark" = "深色";
 "ui.wxTitle" = "微信数据";
 
 "ui.wxScope" = "仅统计微信主容器 · 磁盘占用";

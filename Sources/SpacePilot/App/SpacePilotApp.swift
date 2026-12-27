@@ -1,10 +1,31 @@
 import AppKit
 import SwiftUI
 
+enum AppAppearance: String, CaseIterable {
+    case system, light, dark
+    static let key = "SpacePilot.appearance"
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
 @main
 struct SpacePilotApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
+
+    @AppStorage(AppAppearance.key) private var appearance = AppAppearance.system
+
+    private var scheme: ColorScheme? {
+#if DEBUG
+        if ProcessInfo.processInfo.environment["SPACEPILOT_FORCE_DARK"] == "1" { return .dark }
+#endif
+        return appearance.scheme
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -12,11 +33,7 @@ struct SpacePilotApp: App {
                 model: model,
                 onWindowAvailable: appDelegate.registerMainWindow
             )
-#if DEBUG
-                .preferredColorScheme(
-                    ProcessInfo.processInfo.environment["SPACEPILOT_FORCE_DARK"] == "1" ? .dark : nil
-                )
-#endif
+                .preferredColorScheme(scheme)
                 .task {
                     appDelegate.configure(model: model)
                 }
@@ -25,6 +42,7 @@ struct SpacePilotApp: App {
 
         Settings {
             SettingsView(model: model)
+                .preferredColorScheme(scheme)
         }
     }
 }

@@ -12,6 +12,20 @@ final class InteractiveHoverTests: XCTestCase {
         XCTAssertTrue(state(hovering: true).isVisible)
     }
 
+    func testThemePreferenceAndHoverContrast() {
+        XCTAssertNil(AppAppearance.system.scheme)
+        XCTAssertEqual(AppAppearance.light.scheme, .light)
+        XCTAssertEqual(AppAppearance.dark.scheme, .dark)
+        for dark in [false, true] {
+            let normal = HoverPalette.opacity(dark: dark, increasedContrast: false)
+            let high = HoverPalette.opacity(dark: dark, increasedContrast: true)
+            XCTAssertGreaterThan(high, normal)
+            XCTAssertLessThan(high, 0.2)
+        }
+        XCTAssertGreaterThan(HoverPalette.opacity(dark: true, increasedContrast: false),
+                             HoverPalette.opacity(dark: false, increasedContrast: false))
+    }
+
     func testReduceMotionUsesNoAnimatedTransition() {
         XCTAssertFalse(state(hovering: true, reduceMotion: true).usesAnimatedTransition)
         XCTAssertTrue(state(hovering: true, reduceMotion: false).usesAnimatedTransition)

@@ -628,6 +628,10 @@
 "ui.dataMissing" = "Verified data directory unavailable";
 "ui.dataNote" = "Read-only estimates by folder. Select a category to inspect folders.";
 "ui.dataRoot" = "Main directory";
+"ui.theme" = "Color scheme";
+"ui.themeSystem" = "System";
+"ui.themeLight" = "Light";
+"ui.themeDark" = "Dark";
 "ui.wxTitle" = "WeChat data";
 
 "ui.wxScope" = "Main container only · Disk usage";

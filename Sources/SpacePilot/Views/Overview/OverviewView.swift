@@ -235,9 +235,14 @@ struct OverviewView: View {
                 }
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
             }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .interactiveHover(cornerRadius: 7)
+        .padding(.horizontal, -6)
+        .padding(.vertical, -4)
         .accessibilityLabel("\(title), \(ByteCount.string(bytes))")
     }
 

@@ -41,11 +41,13 @@ final class InteractiveHoverCoverageTests: XCTestCase {
     }
 
     func testTopLevelNativeControlsAndContainersStayUndecorated() throws {
-        for path in ["AppRootView.swift", "SidebarView.swift", "Overview/OverviewView.swift"] {
+        for path in ["AppRootView.swift", "SidebarView.swift"] {
             assertNoHover(try source(path), path: path)
         }
         XCTAssertEqual(occurrences(of: ".interactiveHover(", in: try source("Applications/AppDataBreakdownButton.swift")), 1)
         let overview = try source("Overview/OverviewView.swift")
+        XCTAssertEqual(occurrences(of: ".interactiveHover(", in: overview), 1)
+        XCTAssertTrue(overview.contains(".buttonStyle(.plain)\n        .interactiveHover(cornerRadius: 7)"))
         XCTAssertTrue(overview.contains("HStack(spacing: 0)"))
         XCTAssertEqual(occurrences(of: "recentChangeMetric(", in: overview), 4)
         XCTAssertTrue(overview.contains("AnyLayout(HStackLayout"))
@@ -67,6 +69,8 @@ final class InteractiveHoverCoverageTests: XCTestCase {
         let inspector = try source("Shared/InspectorDetailView.swift")
         XCTAssertEqual(occurrences(of: ".interactiveHover(", in: inspector), 2)
         let applications = try source("Applications/ApplicationsView.swift")
+        XCTAssertTrue(applications.contains("emphasized: selectedAssociationID == pair.id"))
+        XCTAssertTrue(applications.contains("emphasized ? AnyShapeStyle(.primary) : AnyShapeStyle(risk.tint)"))
         XCTAssertTrue(applications.contains(
             ".onDoubleClickRevealInFinder(application.url)\n                .interactiveHover("
         ))

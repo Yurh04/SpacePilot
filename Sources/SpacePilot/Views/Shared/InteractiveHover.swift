@@ -1,5 +1,12 @@
 import SwiftUI
 
+enum HoverPalette {
+    static func opacity(dark: Bool, increasedContrast: Bool) -> Double {
+        if increasedContrast { return dark ? 0.15 : 0.11 }
+        return dark ? 0.085 : 0.055
+    }
+}
+
 struct InteractiveHoverState: Equatable {
     let isVisible: Bool
     let usesAnimatedTransition: Bool
@@ -30,6 +37,8 @@ private struct InteractiveHoverModifier: ViewModifier {
     @Environment(\.isEnabled) private var environmentEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.backgroundProminence) private var prominence
     @State private var isHovering = false
 
     let isEnabled: Bool
@@ -39,7 +48,7 @@ private struct InteractiveHoverModifier: ViewModifier {
         InteractiveHoverState.resolve(
             isHovering: isHovering,
             explicitEnabled: isEnabled,
-            environmentEnabled: environmentEnabled,
+            environmentEnabled: environmentEnabled && prominence != .increased,
             reduceMotion: reduceMotion
         )
     }
@@ -49,7 +58,9 @@ private struct InteractiveHoverModifier: ViewModifier {
             .overlay {
                 if state.isVisible {
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(.primary.opacity(contrast == .increased ? 0.12 : 0.055))
+                        .fill(.primary.opacity(HoverPalette.opacity(
+                            dark: scheme == .dark, increasedContrast: contrast == .increased
+                        )))
                         .padding(.horizontal, 1)
                         .transition(.opacity)
                         .allowsHitTesting(false)
@@ -60,5 +71,6 @@ private struct InteractiveHoverModifier: ViewModifier {
                 value: state.isVisible
             )
             .onHover { isHovering = $0 }
+            .onDisappear { isHovering = false }
     }
 }
