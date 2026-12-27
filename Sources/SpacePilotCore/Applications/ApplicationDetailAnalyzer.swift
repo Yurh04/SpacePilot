@@ -65,7 +65,8 @@ public struct ApplicationDetailAnalyzer: Sendable {
         application: ApplicationRecord,
         homeDirectory: URL,
         indexedItems: [ScannedItem] = [],
-        indexedAIApplications: [AIApplicationRecord] = []
+        indexedAIApplications: [AIApplicationRecord] = [],
+        containerPolicy: ContainerReadPolicy = .useCache
     ) async throws -> ApplicationDetailAnalysis {
         try Task.checkCancellation()
         let identity: ApplicationIdentity
@@ -88,8 +89,9 @@ public struct ApplicationDetailAnalyzer: Sendable {
         // Spotlight does not depend on the directory walk. Merge in the same
         // order as before, and cancel the sibling lookup if this analysis exits.
         async let spotlight = spotlightCandidates(for: application, identity: identity, homeDirectory: homeDirectory)
+        let sizes = ApplicationContainerSizes(homeDirectory: homeDirectory, stats: directoryStats, policy: containerPolicy)
         let standardResolution = try await ApplicationArtifactResolver(
-            directoryStats: directoryStats
+            directoryStats: sizes, sizeResolver: sizes, maximumConcurrentSizeCalculations: 4
         ).resolve(
             applications: [application],
             identities: [identity],
@@ -170,7 +172,7 @@ public struct ApplicationDetailAnalyzer: Sendable {
             application: application,
             homeDirectory: homeDirectory
         )
-        let resolvedCandidates = try await resolveSizes(candidates)
+        let resolvedCandidates = try await resolveSizes(candidates, sizes: sizes)
 
         var items = standardItems
         var associations = standardAssociations
@@ -380,7 +382,7 @@ public struct ApplicationDetailAnalyzer: Sendable {
     }
 
     private func resolveSizes(
-        _ candidates: [Candidate]
+        _ candidates: [Candidate], sizes: ApplicationContainerSizes
     ) async throws -> [ResolvedCandidate] {
         try await withThrowingTaskGroup(of: ResolvedCandidate.self) { group in
             var iterator = candidates.makeIterator()
@@ -389,12 +391,12 @@ public struct ApplicationDetailAnalyzer: Sendable {
 
             for _ in 0..<min(4, candidates.count) {
                 guard let candidate = iterator.next() else { break }
-                group.addTask { try await resolveSize(candidate) }
+                group.addTask { try await resolveSize(candidate, sizes: sizes) }
             }
             while let result = try await group.next() {
                 results.append(result)
                 if let candidate = iterator.next() {
-                    group.addTask { try await resolveSize(candidate) }
+                    group.addTask { try await resolveSize(candidate, sizes: sizes) }
                 }
             }
             return results.sorted {
@@ -405,10 +407,10 @@ public struct ApplicationDetailAnalyzer: Sendable {
         }
     }
 
-    private func resolveSize(_ candidate: Candidate) async throws
+    private func resolveSize(_ candidate: Candidate, sizes: ApplicationContainerSizes) async throws
         -> ResolvedCandidate
     {
-        if let cached = try await directoryStats?.cachedDirectoryStat(
+        if let cached = try await sizes.cachedDirectoryStat(
             at: candidate.url
         ) {
             return ResolvedCandidate(
@@ -421,8 +423,7 @@ public struct ApplicationDetailAnalyzer: Sendable {
         }
         return ResolvedCandidate(
             candidate: candidate,
-            size: try await FileSystemApplicationArtifactSizeResolver()
-                .sizes(of: candidate.url)
+            size: try await sizes.sizes(of: candidate.url)
         )
     }
 

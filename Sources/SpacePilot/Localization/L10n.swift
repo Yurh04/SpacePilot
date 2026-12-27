@@ -3,6 +3,12 @@ import SpacePilotCore
 
 enum L10n {
     struct Copy: Sendable {
+        static let appReadingData = Self(key: "ui.appReadingData", english: "Reading data… macOS may ask for access")
+        static let appContainerPending = Self(key: "ui.appContainerPending", english: "Container size needs updating")
+        static let appContainerUnavailable = Self(key: "ui.appContainerUnavailable", english: "Container unavailable")
+        static let appUpdateSize = Self(key: "ui.appUpdateSize", english: "Update size")
+        static let appContainerHelp = Self(key: "ui.appContainerHelp", english: "Read app containers again. macOS may ask for permission. Previous results are kept if access fails.")
+        static let appAccessPending = Self(key: "ui.appAccessPending", english: "Waiting for system access")
         static let appAnalysisRetry = Self(key: "ui.appAnalysisRetry", english: "Retry")
         static let appAnalysisTimeout = Self(key: "ui.appAnalysisTimeout", english: "Analysis timed out")
         static let growthUnavailable = Self(key: "ui.growthUnavailable", english: "Fewer than two comparable samples")
@@ -385,6 +391,12 @@ enum L10n {
         static let storageChangesCoverageGap = Self(key: "storage.changes.coverage-gap", english: "Some file-system events were unavailable. Totals for this period may be incomplete.")
     }
     static let allKeys: Set<String> = [
+        "ui.appReadingData",
+        "ui.appContainerPending",
+        "ui.appContainerUnavailable",
+        "ui.appUpdateSize",
+        "ui.appContainerHelp",
+        "ui.appAccessPending",
         "ui.appAnalysisRetry",
         "ui.appAnalysisTimeout",
         "ui.growthUnavailable",

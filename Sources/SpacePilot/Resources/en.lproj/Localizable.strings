@@ -594,3 +594,15 @@
 "ui.appAnalysisTimeout" = "Analysis timed out";
 
 "ui.appAnalysisRetry" = "Retry";
+
+"ui.appReadingData" = "Reading data… macOS may ask for access";
+
+"ui.appContainerPending" = "Container size needs updating";
+
+"ui.appContainerUnavailable" = "Container unavailable";
+
+"ui.appUpdateSize" = "Update size";
+
+"ui.appContainerHelp" = "Read app containers again. macOS may ask for permission. Previous results are kept if access fails.";
+
+"ui.appAccessPending" = "Waiting for system access";

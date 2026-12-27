@@ -69,12 +69,15 @@ final class AppModel {
     var cleanupHistory: [CleanupTransaction] = []
     var analyzingApplicationID: UUID?
     private(set) var timedOutApplicationIDs = Set<UUID>()
+    private(set) var containerIssues: [UUID: ContainerReadIssue] = [:]
+    private(set) var pendingContainerReads = Set<UUID>()
+    @ObservationIgnored var manualAnalysisTimeout: Duration = .seconds(60)
     @ObservationIgnored var automaticAnalysisTimeout: Duration = .seconds(5)
-    @ObservationIgnored var analyzeDetails: @Sendable (SpacePilotRuntime, ApplicationRecord, ScanSnapshot) async throws -> ApplicationDetailAnalysis = {
-        runtime, application, snapshot in
+    @ObservationIgnored var analyzeDetails: @Sendable (SpacePilotRuntime, ApplicationRecord, ScanSnapshot, ContainerReadPolicy) async throws -> ApplicationDetailAnalysis = {
+        runtime, application, snapshot, policy in
         try await ApplicationDetailAnalyzer(directoryStats: runtime.store, cache: runtime.store).analyze(
             application: application, homeDirectory: runtime.homeDirectory,
-            indexedItems: snapshot.items, indexedAIApplications: snapshot.aiApplications
+            indexedItems: snapshot.items, indexedAIApplications: snapshot.aiApplications, containerPolicy: policy
         )
     }
     var applicationAnalysisDates: [UUID: Date] = [:]
@@ -401,6 +404,7 @@ final class AppModel {
                             applicationAnalysisTask = nil
                             analyzingApplicationID = nil
                             timedOutApplicationIDs.removeAll()
+                            containerIssues.removeAll()
                             applicationAnalysisDates.removeAll(keepingCapacity: true)
                         }
                         analyzedApplicationIDs.removeAll(keepingCapacity: true)
@@ -550,22 +554,22 @@ final class AppModel {
     }
 
     func analyzeApplication(_ projection: ApplicationProjection) {
-        guard !timedOutApplicationIDs.contains(projection.id) else { return }
+        guard !timedOutApplicationIDs.contains(projection.id), containerIssues[projection.id] == nil else { return }
         // Coalesce quick re-entry after automatic inventory churn. A manual
         // refresh explicitly clears the timestamp, bypassing this grace period.
         if let date = applicationAnalysisDates[projection.id], (0..<30).contains(-date.timeIntervalSinceNow) {
             return
         }
         guard !analyzedApplicationIDs.contains(projection.id) else { return }
-        startDetailAnalysis(projection, timeout: automaticAnalysisTimeout)
+        startDetailAnalysis(projection, policy: .cachedOnly)
     }
 
     func retryAnalysis(_ projection: ApplicationProjection) {
-        startDetailAnalysis(projection, timeout: .seconds(60))
+        startDetailAnalysis(projection, policy: .refresh)
     }
 
-    private func startDetailAnalysis(_ projection: ApplicationProjection, timeout: Duration) {
-        guard analyzingApplicationID != projection.id,
+    private func startDetailAnalysis(_ projection: ApplicationProjection, policy: ContainerReadPolicy) {
+        guard analyzingApplicationID != projection.id, !pendingContainerReads.contains(projection.id),
               let runtime,
               let currentSnapshot = latestSnapshot else {
             return
@@ -583,6 +587,9 @@ final class AppModel {
         applicationAnalysisTask?.cancel()
         analysisGeneration += 1
         let generation = analysisGeneration
+        let timeout = policy == .refresh ? manualAnalysisTimeout : automaticAnalysisTimeout
+        if policy == .refresh { pendingContainerReads.insert(projection.id) }
+        containerIssues.removeValue(forKey: projection.id)
         timedOutApplicationIDs.remove(projection.id)
         analyzingApplicationID = projection.id
         let snapshotID = currentSnapshot.id
@@ -601,9 +608,14 @@ final class AppModel {
             self.startPendingAutomaticRefreshIfNeeded()
         }
         applicationAnalysisTask = Task {
-            defer { deadline.cancel() }
+            // The deadline releases the UI, but the kernel can still be waiting.
+            // Allow a new manual read only once the previous one has unwound.
+            defer {
+                deadline.cancel()
+                if policy == .refresh { pendingContainerReads.remove(application.id) }
+            }
             do {
-                let analysis = try await analyzeDetails(runtime, application, currentSnapshot)
+                let analysis = try await analyzeDetails(runtime, application, currentSnapshot, policy)
                 try Task.checkCancellation()
                 let merged = await Self.snapshot(currentSnapshot, applying: analysis)
                 guard !Task.isCancelled, analysisGeneration == generation,
@@ -619,6 +631,10 @@ final class AppModel {
                 analyzedApplicationIDs.insert(application.id)
                 applicationAnalysisDates[application.id] = .now
                 apply(snapshot: updated)
+            } catch let issue as ContainerReadIssue {
+                if !Task.isCancelled, analysisGeneration == generation, analyzingApplicationID == application.id {
+                    containerIssues[application.id] = issue
+                }
             } catch is CancellationError {
                 Self.logger.info("Application detail analysis cancelled")
             } catch {

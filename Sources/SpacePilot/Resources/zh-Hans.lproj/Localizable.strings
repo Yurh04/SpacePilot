@@ -594,3 +594,15 @@
 "ui.appAnalysisTimeout" = "关联分析超时";
 
 "ui.appAnalysisRetry" = "重新分析";
+
+"ui.appReadingData" = "正在读取，系统可能请求授权";
+
+"ui.appContainerPending" = "容器大小待更新";
+
+"ui.appContainerUnavailable" = "无法读取容器";
+
+"ui.appUpdateSize" = "更新大小";
+
+"ui.appContainerHelp" = "重新读取应用容器，macOS 可能请求授权。无法访问时保留已有结果。";
+
+"ui.appAccessPending" = "等待系统访问，已保留原结果";

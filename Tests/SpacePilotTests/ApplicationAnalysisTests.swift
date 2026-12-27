@@ -25,6 +25,74 @@ final class ApplicationAnalysisTests: XCTestCase {
         }
     }
 
+    func testProtectedContainerKeepsSnapshotUntilExplicitRefreshSucceeds() async throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try SQLiteIndexStore(url: home.appending(path: "test.sqlite"))
+        let application = app(id: UUID())
+        let initial = snapshot(application)
+        let runtime = SpacePilotRuntime(homeDirectory: home, store: store, coordinator: ScanCoordinator { _ in initial })
+        let model = AppModel(runtime: runtime, homeDirectory: home, discoverAITools: { _, _ in [] })
+        model.latestSnapshot = initial
+        let selection = ApplicationProjection(application: application, totalSize: 1, associations: [])
+        model.analyzeDetails = { _, _, _, policy in
+            if policy == .cachedOnly { throw ContainerReadIssue.needsRefresh }
+            throw ContainerReadIssue.inaccessible
+        }
+        model.analyzeApplication(selection)
+        for _ in 0..<200 where model.analyzingApplicationID != nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(model.containerIssues[application.id], .needsRefresh)
+        model.analyzeApplication(selection)
+        XCTAssertNil(model.analyzingApplicationID)
+        model.retryAnalysis(selection)
+        for _ in 0..<200 where model.analyzingApplicationID != nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(model.containerIssues[application.id], .inaccessible)
+        XCTAssertNil(model.applicationAnalysisDates[application.id])
+        XCTAssertEqual(model.latestSnapshot?.id, initial.id)
+        let saved = try await store.latestSnapshot()
+        XCTAssertNil(saved)
+        model.analyzeDetails = { _, app, _, policy in
+            XCTAssertEqual(policy, .refresh)
+            return ApplicationDetailAnalysis(applicationID: app.id, applicationLogicalSize: 7, items: [], associations: [])
+        }
+        model.retryAnalysis(selection)
+        for _ in 0..<200 where model.analyzingApplicationID != nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertNil(model.containerIssues[application.id])
+        XCTAssertEqual(model.latestSnapshot?.applications.first?.logicalSize, 7)
+    }
+
+    func testManualTimeoutPreventsDuplicateReadsUntilKernelCallReturns() async throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try SQLiteIndexStore(url: home.appending(path: "test.sqlite"))
+        let application = app(id: UUID())
+        let initial = snapshot(application)
+        let runtime = SpacePilotRuntime(homeDirectory: home, store: store, coordinator: ScanCoordinator { _ in initial })
+        let model = AppModel(runtime: runtime, homeDirectory: home, discoverAITools: { _, _ in [] })
+        model.latestSnapshot = initial
+        model.manualAnalysisTimeout = .milliseconds(50)
+        let gate = AnalysisGate()
+        let selection = ApplicationProjection(application: application, totalSize: 1, associations: [])
+        model.analyzeDetails = { _, app, _, _ in
+            await gate.wait()
+            return ApplicationDetailAnalysis(applicationID: app.id, items: [], associations: [])
+        }
+        model.retryAnalysis(selection)
+        for _ in 0..<200 where model.analyzingApplicationID != nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(model.timedOutApplicationIDs.contains(application.id))
+        XCTAssertTrue(model.pendingContainerReads.contains(application.id))
+        model.retryAnalysis(selection)
+        XCTAssertNil(model.analyzingApplicationID)
+        await gate.release()
+        for _ in 0..<200 where !model.pendingContainerReads.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(model.pendingContainerReads.isEmpty)
+        XCTAssertEqual(model.latestSnapshot?.id, initial.id)
+        model.manualAnalysisTimeout = .seconds(5)
+        model.retryAnalysis(selection)
+        for _ in 0..<200 where model.analyzingApplicationID != nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertNotNil(model.applicationAnalysisDates[application.id])
+    }
+
     func testBlockedAnalysisTimesOutWithoutSavingAndLateResultCannotReplaceRetry() async throws {
         let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: home) }
@@ -36,7 +104,7 @@ final class ApplicationAnalysisTests: XCTestCase {
         model.latestSnapshot = initial
         model.automaticAnalysisTimeout = .milliseconds(50)
         let gate = AnalysisGate()
-        model.analyzeDetails = { _, app, _ in
+        model.analyzeDetails = { _, app, _, _ in
             await gate.wait()
             return ApplicationDetailAnalysis(applicationID: app.id, applicationLogicalSize: 5, items: [], associations: [])
         }
@@ -50,7 +118,7 @@ final class ApplicationAnalysisTests: XCTestCase {
         XCTAssertNil(saved)
         model.analyzeApplication(selection)
         XCTAssertNil(model.analyzingApplicationID)
-        model.analyzeDetails = { _, app, _ in
+        model.analyzeDetails = { _, app, _, _ in
             ApplicationDetailAnalysis(applicationID: app.id, applicationLogicalSize: 7, items: [], associations: [])
         }
         model.retryAnalysis(selection)

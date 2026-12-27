@@ -41,7 +41,7 @@
 | 版本化特殊规则 | `ApplicationAssociationKnowledgeBase.swift` | `ApplicationAssociationKnowledgeBaseTests.swift` |
 | Spotlight 加速 | `SpotlightApplicationCandidateDiscovery.swift` | `SpotlightApplicationCandidateDiscoveryTests.swift` |
 | 当前用户临时区关联 | `ApplicationVolatileArtifactFinder.swift` | `ApplicationVolatileArtifactFinderTests.swift` |
-| 按需计算大小和详情 | `ApplicationDetailAnalyzer.swift`、`ApplicationArtifactSizeResolver.swift` | 对应分析器测试 |
+| 按需计算大小和详情 | `ApplicationDetailAnalyzer.swift`、`ApplicationArtifactSizeResolver.swift`、`ApplicationContainerSizes.swift` | 对应分析器测试、`ApplicationContainerSizesTests`、`ApplicationAnalysisTests` |
 | 重置和卸载选择 | `ApplicationUninstallPlanner.swift` | `ApplicationUninstallPlannerTests.swift` |
 | 应用界面和分组行 | `Sources/SpacePilot/Views/Applications/ApplicationsView.swift` | `ApplicationAssociationGroupingTests.swift`、`FinderRevealTests.swift` |
 | 原生双击和 Finder 定位 | `Views/Shared/NativeTableDoubleClick.swift`、`FinderReveal.swift` | `FinderRevealTests.swift` |

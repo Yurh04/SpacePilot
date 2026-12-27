@@ -56,6 +56,8 @@ struct ApplicationsView: View {
     let analyzingApplicationID: UUID?
     let applicationAnalysisDates: [UUID: Date]
     let timedOutApplicationIDs: Set<UUID>
+    let containerIssues: [UUID: ContainerReadIssue]
+    let pendingContainerReads: Set<UUID>
     let analyze: (ApplicationProjection) -> Void
     let retryAnalysis: (ApplicationProjection) -> Void
     let uninstall: (ApplicationProjection) -> Void
@@ -89,6 +91,8 @@ struct ApplicationsView: View {
                         isAnalyzing: analyzingApplicationID == application.id,
                         analysisCompletedAt: applicationAnalysisDates[application.id],
                         timedOut: timedOutApplicationIDs.contains(application.id),
+                        containerIssue: containerIssues[application.id],
+                        refreshingContainers: pendingContainerReads.contains(application.id),
                         retryAnalysis: { retryAnalysis(application) },
                         searchText: relatedFileSearchText,
                         uninstall: { uninstall(application) },
@@ -281,6 +285,8 @@ private struct ApplicationDetail: View {
     let isAnalyzing: Bool
     let analysisCompletedAt: Date?
     let timedOut: Bool
+    let containerIssue: ContainerReadIssue?
+    let refreshingContainers: Bool
     let retryAnalysis: () -> Void
     let searchText: String
     let uninstall: () -> Void
@@ -438,11 +444,25 @@ private struct ApplicationDetail: View {
             HStack(spacing: 6) {
                 ProgressView()
                     .controlSize(.small)
-                Text(verbatim: L10n.text(.applicationAnalysisInProgress))
+                Text(verbatim: L10n.text(refreshingContainers ? .appReadingData : .applicationAnalysisInProgress))
             }
             .font(.caption)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
+        } else if refreshingContainers {
+            Label(L10n.text(.appAccessPending), systemImage: "clock")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .help(L10n.text(.appContainerHelp))
+        } else if let containerIssue {
+            HStack(spacing: 6) {
+                Label(L10n.text(containerIssue == .needsRefresh ? .appContainerPending : .appContainerUnavailable),
+                      systemImage: "lock")
+                    .foregroundStyle(.secondary)
+                Button(L10n.text(.appUpdateSize), action: retryAnalysis).buttonStyle(.link)
+                    .help(L10n.text(.appContainerHelp))
+            }
+            .font(.caption)
         } else if timedOut {
             HStack(spacing: 6) {
                 Label(L10n.text(.appAnalysisTimeout), systemImage: "clock.badge.exclamationmark")
@@ -462,6 +482,12 @@ private struct ApplicationDetail: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
+            Button(action: retryAnalysis) {
+                Label(L10n.text(.appUpdateSize), systemImage: "arrow.clockwise")
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .help(L10n.text(.appContainerHelp))
         }
     }
 

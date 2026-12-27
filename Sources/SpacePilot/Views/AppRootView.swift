@@ -161,6 +161,8 @@ struct AppRootView: View {
                 analyzingApplicationID: model.analyzingApplicationID,
                 applicationAnalysisDates: model.applicationAnalysisDates,
                 timedOutApplicationIDs: model.timedOutApplicationIDs,
+                containerIssues: model.containerIssues,
+                pendingContainerReads: model.pendingContainerReads,
                 analyze: model.analyzeApplication,
                 retryAnalysis: model.retryAnalysis,
                 uninstall: model.prepareUninstall,

@@ -132,7 +132,7 @@ final class ApplicationCleanupArchitectureTests: XCTestCase {
         )
         let analyzeApplication = try functionBody(
             in: model,
-            signature: "private func startDetailAnalysis(_ projection: ApplicationProjection, timeout: Duration)"
+            signature: "private func startDetailAnalysis(_ projection: ApplicationProjection, policy: ContainerReadPolicy)"
         )
 
         XCTAssertTrue(requestRefresh.contains("applicationAnalysisTask != nil"))

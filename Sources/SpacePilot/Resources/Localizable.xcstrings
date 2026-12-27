@@ -1,6 +1,42 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ui.appReadingData": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Reading data… macOS may ask for access" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在读取，系统可能请求授权" } }
+      }
+    },
+    "ui.appContainerPending": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Container size needs updating" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "容器大小待更新" } }
+      }
+    },
+    "ui.appContainerUnavailable": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Container unavailable" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无法读取容器" } }
+      }
+    },
+    "ui.appUpdateSize": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Update size" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "更新大小" } }
+      }
+    },
+    "ui.appContainerHelp": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Read app containers again. macOS may ask for permission. Previous results are kept if access fails." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "重新读取应用容器，macOS 可能请求授权。无法访问时保留已有结果。" } }
+      }
+    },
+    "ui.appAccessPending": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for system access" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "等待系统访问，已保留原结果" } }
+      }
+    },
     "ui.appAnalysisRetry": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Retry" } },
